@@ -69,9 +69,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedDefaultUser() {
-        // Ensure student user exists
+        // Ensure student user exists with updated password
         if (!userRepository.existsByEmail("alex.rivera@example.com")) {
-            User user = new User("alex.rivera@example.com", "password123", "Alex Rivera", "Alex Rivera", "student");
+            User user = new User("alex.rivera@example.com", "beyondlimit2026", "Alex Rivera", "Alex Rivera", "student");
             user.setStreakDays(5);
             user.setTotalPoints(350);
             user = userRepository.save(user);
@@ -86,17 +86,27 @@ public class DataInitializer implements CommandLineRunner {
             lp.setCompleted(true);
             lp.setCompletedSections("0,1,2,3");
             lessonProgressRepository.save(lp);
+        } else {
+            userRepository.findByEmail("alex.rivera@example.com").ifPresent(u -> {
+                u.setPassword("beyondlimit2026");
+                userRepository.save(u);
+            });
         }
 
-        // Ensure admin user exists
+        // Ensure admin user exists with updated password
         if (!userRepository.existsByEmail("admin@beyondlimits.com")) {
-            User admin = new User("admin@beyondlimits.com", "admin123", "Admin User", "Admin User", "admin");
+            User admin = new User("admin@beyondlimits.com", "beyondlimit2026", "Admin User", "Admin User", "admin");
             admin.setStreakDays(0);
             admin.setTotalPoints(0);
             admin = userRepository.save(admin);
 
             AccessibilitySettings adminSettings = new AccessibilitySettings(admin.getId());
             settingsRepository.save(adminSettings);
+        } else {
+            userRepository.findByEmail("admin@beyondlimits.com").ifPresent(u -> {
+                u.setPassword("beyondlimit2026");
+                userRepository.save(u);
+            });
         }
     }
 

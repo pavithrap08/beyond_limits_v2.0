@@ -72,7 +72,7 @@ public class AuthService {
 
     public User getDefaultUser() {
         return userRepository.findAll().stream().findFirst().orElseGet(() -> {
-            User def = new User("alex.rivera@example.com", "password123", "Alex Rivera", "Alex Rivera", "student");
+            User def = new User("alex.rivera@example.com", "beyondlimit2026", "Alex Rivera", "Alex Rivera", "student");
             def.setStreakDays(5);
             def.setTotalPoints(350);
             return userRepository.save(def);

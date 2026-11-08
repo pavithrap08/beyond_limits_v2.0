@@ -138,26 +138,28 @@ export default function LoginPage() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => handleQuickLogin('alex.rivera@example.com', 'password123')}
+                onClick={() => handleQuickLogin('alex.rivera@example.com', 'beyondlimit2026')}
                 className="text-left p-2.5 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/60 transition text-xs"
               >
                 <div className="flex items-center gap-1.5 font-semibold text-purple-900 mb-0.5">
                   <User className="w-3.5 h-3.5 text-purple-700" />
                   Student Role
                 </div>
-                <div className="text-[11px] text-purple-700 truncate">alex.rivera@example.com</div>
+                <div className="text-[11px] text-purple-700 truncate font-medium">alex.rivera@example.com</div>
+                <div className="text-[10px] text-purple-600 font-mono mt-0.5">Pass: beyondlimit2026</div>
               </button>
 
               <button
                 type="button"
-                onClick={() => handleQuickLogin('admin@beyondlimits.com', 'admin123')}
+                onClick={() => handleQuickLogin('admin@beyondlimits.com', 'beyondlimit2026')}
                 className="text-left p-2.5 rounded-lg border border-purple-300 bg-purple-100/70 hover:bg-purple-200/70 transition text-xs"
               >
                 <div className="flex items-center gap-1.5 font-semibold text-purple-950 mb-0.5">
                   <Shield className="w-3.5 h-3.5 text-purple-800" />
                   Admin Role
                 </div>
-                <div className="text-[11px] text-purple-800 truncate">admin@beyondlimits.com</div>
+                <div className="text-[11px] text-purple-800 truncate font-medium">admin@beyondlimits.com</div>
+                <div className="text-[10px] text-purple-700 font-mono mt-0.5">Pass: beyondlimit2026</div>
               </button>
             </div>
           </div>
