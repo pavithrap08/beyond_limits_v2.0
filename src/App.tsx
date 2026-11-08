@@ -1,0 +1,101 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AccessibilityProvider } from './hooks/useAccessibility';
+import { ProgressProvider } from './hooks/useProgress';
+import { AuthProvider } from './hooks/useAuth';
+import ProtectedRoute from './components/ProtectedRoute';
+
+// Layouts
+import PublicLayout from './layouts/PublicLayout';
+import StudentLayout from './layouts/StudentLayout';
+import AdminLayout from './layouts/AdminLayout';
+
+// Public Pages
+import LandingPage from './pages/LandingPage';
+import FeaturesPage from './pages/FeaturesPage';
+import AccessibilityPage from './pages/AccessibilityPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import NotFoundPage from './pages/NotFoundPage';
+
+// Student Pages
+import DashboardPage from './pages/student/DashboardPage';
+import LearnPage from './pages/student/LearnPage';
+import LessonPage from './pages/student/LessonPage';
+import QuizPage from './pages/student/QuizPage';
+import ProgressPage from './pages/student/ProgressPage';
+import SettingsPage from './pages/student/SettingsPage';
+import ArtAbilityPage from './pages/student/ArtAbilityPage';
+import GamesPage from './pages/student/GamesPage';
+import OpportunitiesPage from './pages/student/OpportunitiesPage';
+
+// Admin Pages
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminStudentsPage from './pages/admin/AdminStudentsPage';
+import AdminStudentDetailPage from './pages/admin/AdminStudentDetailPage';
+import AdminCoursesPage from './pages/admin/AdminCoursesPage';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AccessibilityProvider>
+        <ProgressProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public Routes */}
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/features" element={<FeaturesPage />} />
+                <Route path="/accessibility" element={<AccessibilityPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+              </Route>
+
+              {/* Student Routes — Protected for Student role */}
+              <Route
+                path="/student"
+                element={
+                  <ProtectedRoute role="student">
+                    <StudentLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="learn" element={<LearnPage />} />
+                <Route path="lesson/:id" element={<LessonPage />} />
+                <Route path="quiz/:id" element={<QuizPage />} />
+                <Route path="progress" element={<ProgressPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="art" element={<ArtAbilityPage />} />
+                <Route path="games" element={<GamesPage />} />
+                <Route path="opportunities" element={<OpportunitiesPage />} />
+                <Route path="modules" element={<OpportunitiesPage />} />
+              </Route>
+
+              {/* Admin Routes — Protected for Admin role */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute role="admin">
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="students" element={<AdminStudentsPage />} />
+                <Route path="students/:id" element={<AdminStudentDetailPage />} />
+                <Route path="courses" element={<AdminCoursesPage />} />
+              </Route>
+
+              {/* 404 Catch-All */}
+              <Route element={<PublicLayout />}>
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </ProgressProvider>
+      </AccessibilityProvider>
+    </AuthProvider>
+  );
+}

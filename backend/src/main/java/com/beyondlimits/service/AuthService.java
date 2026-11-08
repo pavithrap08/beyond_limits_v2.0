@@ -1,0 +1,81 @@
+package com.beyondlimits.service;
+
+import com.beyondlimits.dto.AuthRequest;
+import com.beyondlimits.dto.AuthResponse;
+import com.beyondlimits.dto.RegisterRequest;
+import com.beyondlimits.dto.SettingsDto;
+import com.beyondlimits.dto.UserDto;
+import com.beyondlimits.model.AccessibilitySettings;
+import com.beyondlimits.model.User;
+import com.beyondlimits.model.UserAchievement;
+import com.beyondlimits.repository.AccessibilitySettingsRepository;
+import com.beyondlimits.repository.UserAchievementRepository;
+import com.beyondlimits.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final AccessibilitySettingsRepository settingsRepository;
+    private final UserAchievementRepository userAchievementRepository;
+
+    public AuthService(UserRepository userRepository,
+                       AccessibilitySettingsRepository settingsRepository,
+                       UserAchievementRepository userAchievementRepository) {
+        this.userRepository = userRepository;
+        this.settingsRepository = settingsRepository;
+        this.userAchievementRepository = userAchievementRepository;
+    }
+
+    @Transactional
+    public AuthResponse login(AuthRequest request) {
+        User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+
+        if (!user.getPassword().equals(request.getPassword())) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+
+        AccessibilitySettings settings = settingsRepository.findByUserId(user.getId())
+                .orElseGet(() -> settingsRepository.save(new AccessibilitySettings(user.getId())));
+
+        String token = "bl_" + UUID.randomUUID().toString().replace("-", "");
+        return new AuthResponse(token, new UserDto(user), new SettingsDto(settings));
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("An account with this email already exists");
+        }
+
+        User user = new User(email, request.getPassword(), request.getName().trim(), "Alex Rivera", request.getRole());
+        user.setStreakDays(1);
+        user.setTotalPoints(50); // Welcome bonus
+        user = userRepository.save(user);
+
+        // Save default accessibility settings
+        AccessibilitySettings settings = new AccessibilitySettings(user.getId());
+        settings = settingsRepository.save(settings);
+
+        // Grant initial welcome achievement
+        userAchievementRepository.save(new UserAchievement(user.getId(), "first-step"));
+
+        String token = "bl_" + UUID.randomUUID().toString().replace("-", "");
+        return new AuthResponse(token, new UserDto(user), new SettingsDto(settings));
+    }
+
+    public User getDefaultUser() {
+        return userRepository.findAll().stream().findFirst().orElseGet(() -> {
+            User def = new User("alex.rivera@example.com", "password123", "Alex Rivera", "Alex Rivera", "student");
+            def.setStreakDays(5);
+            def.setTotalPoints(350);
+            return userRepository.save(def);
+        });
+    }
+}
