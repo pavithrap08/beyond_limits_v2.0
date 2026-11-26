@@ -3,6 +3,7 @@ import { AccessibilityProvider } from './hooks/useAccessibility';
 import { ProgressProvider } from './hooks/useProgress';
 import { AuthProvider } from './hooks/useAuth';
 import ProtectedRoute from './components/ProtectedRoute';
+import RouteAccessibilityManager from './components/RouteAccessibilityManager';
 
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
@@ -43,6 +44,7 @@ export default function App() {
       <AccessibilityProvider>
         <ProgressProvider>
           <BrowserRouter>
+            <RouteAccessibilityManager />
             <Routes>
               {/* Public Routes */}
               <Route element={<PublicLayout />}>

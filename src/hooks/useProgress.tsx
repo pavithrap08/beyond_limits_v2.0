@@ -9,7 +9,15 @@ interface ProgressContextValue {
   submitQuizAttempt: (attempt: QuizAttempt) => void;
   updateCourseProgress: (courseId: string, percentage: number) => void;
   earnAchievement: (achievementId: string) => void;
+  awardXp: (amount: number) => void;
   resetProgress: () => void;
+}
+
+export function getLearnerRank(xp: number): { level: number; title: string; emoji: string; nextLevelXp: number } {
+  if (xp >= 1100) return { level: 4, title: 'Beyond Limits Champ', emoji: '🏆', nextLevelXp: 1500 };
+  if (xp >= 700) return { level: 3, title: 'Focus Trailblazer', emoji: '🚀', nextLevelXp: 1100 };
+  if (xp >= 400) return { level: 2, title: 'Rising Star', emoji: '⭐', nextLevelXp: 700 };
+  return { level: 1, title: 'Curious Explorer', emoji: '🌱', nextLevelXp: 400 };
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -112,7 +120,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        return { ...prev, quizAttempts, achievements: newAchievements };
+        const pct = attempt.totalQuestions > 0 ? (attempt.score / attempt.totalQuestions) * 100 : 0;
+        const quizXpBonus = pct >= 80 ? 150 : 100;
+        const nextXp = (prev.totalXp ?? 350) + quizXpBonus;
+
+        return { ...prev, quizAttempts, achievements: newAchievements, totalXp: nextXp };
       });
     },
     [updateAndSave]
@@ -146,6 +158,17 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [updateAndSave]
   );
 
+  const awardXp = useCallback(
+    (amount: number) => {
+      if (amount <= 0) return;
+      updateAndSave((prev) => ({
+        ...prev,
+        totalXp: (prev.totalXp ?? 350) + amount,
+      }));
+    },
+    [updateAndSave]
+  );
+
   const resetProgress = useCallback(() => {
     const reset = defaultProgress;
     saveProgress(reset);
@@ -161,6 +184,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         submitQuizAttempt,
         updateCourseProgress,
         earnAchievement,
+        awardXp,
         resetProgress,
       }}
     >

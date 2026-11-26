@@ -11,6 +11,7 @@ const defaultSettings: AccessibilitySettings = {
   speechToText: false,
   screenReaderOptimized: false,
   showAchievements: true,
+  dyslexiaFriendly: false,
 };
 
 interface AccessibilityContextValue {
@@ -48,13 +49,21 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     const currentTheme = settings.theme || 'morning-sun';
     body.classList.remove('theme-morning-sun', 'theme-dreamy-night', 'theme-monochrome-mind');
     body.classList.add(`theme-${currentTheme}`);
+    html.classList.toggle('dark', currentTheme === 'dreamy-night');
 
-    // Reduced motion
+    // Reduced motion (actually disables all CSS animations & transitions)
+    body.classList.toggle('reduced-motion', settings.reducedMotion);
     if (settings.reducedMotion) {
       html.style.setProperty('--motion-duration', '0.01ms');
     } else {
       html.style.removeProperty('--motion-duration');
     }
+
+    // Screen Reader Optimized mode (stronger focus rings, explicit link cues, hides decorative sparkles)
+    body.classList.toggle('screen-reader-mode', settings.screenReaderOptimized);
+
+    // Dyslexia-Friendly & Calm Reading spacing
+    body.classList.toggle('dyslexia-friendly', Boolean(settings.dyslexiaFriendly));
 
     // Persist
     localStorage.setItem('bl-accessibility', JSON.stringify(settings));

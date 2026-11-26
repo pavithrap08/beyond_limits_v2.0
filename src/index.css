@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, .theme-dreamy-night, .theme-dreamy-night *));
 
 @theme {
   --color-bg: #f5f3ff;
@@ -44,6 +45,46 @@ html {
   }
 }
 
+/* Explicit User Toggle: Reduced Motion */
+body.reduced-motion,
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Explicit User Toggle: Screen Reader Optimized Mode */
+body.screen-reader-mode *:focus-visible,
+body.screen-reader-mode *:focus {
+  outline: 4px solid var(--color-teal) !important;
+  outline-offset: 3px !important;
+}
+body.screen-reader-mode a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.screen-reader-mode .sparkle-icon {
+  display: none !important;
+}
+
+/* Explicit User Toggle: Dyslexia-Friendly & Calm Reading */
+body.dyslexia-friendly {
+  letter-spacing: 0.045em;
+  word-spacing: 0.14em;
+  line-height: 1.85;
+}
+body.dyslexia-friendly .font-cursive,
+body.dyslexia-friendly .font-times-italic {
+  font-family: var(--font-sans) !important;
+  font-style: normal !important;
+}
+body.dyslexia-friendly .sparkle-icon {
+  animation: none !important;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--color-text);
@@ -81,48 +122,95 @@ body.theme-morning-sun {
   --color-lavender: #ede9fe;
 }
 
-/* 2. 🌙 Dreamy Night (Deep Starlit Purple Theme) */
+/* 2. 🌙 Dreamy Night (Deep Starlit Purple Theme — Universal High Contrast) */
 body.theme-dreamy-night {
-  --color-bg: #0c0517;
-  --color-card: #170d2b;
-  --color-text: #f8f6ff;
-  --color-text-light: #e0d0fe;
-  --color-border: #6d28d9;
-  --color-teal: #a855f7;
-  --color-teal-light: #c084fc;
-  --color-teal-dark: #9333ea;
-  --color-sage: #28124a;
-  --color-sage-dark: #3a1a6b;
-  --color-lavender: #2c1252;
-  --color-lavender-dark: #431b7d;
+  --color-bg: #0b0416;
+  --color-card: #160c2a;
+  --color-text: #ffffff;
+  --color-text-light: #e9d5ff;
+  --color-border: #7c3aed;
+  --color-teal: #c084fc;
+  --color-teal-light: #d8b4fe;
+  --color-teal-dark: #a855f7;
+  --color-sage: #241142;
+  --color-sage-dark: #351863;
+  --color-lavender: #27124a;
+  --color-lavender-dark: #3c1b70;
   color-scheme: dark;
-  color: #f8f6ff;
-  background-color: #0c0517;
+  color: #ffffff;
+  background-color: #0b0416;
+}
+
+/* Keep High Contrast + Dreamy Night strictly dark high-contrast (never white!) */
+body.high-contrast.theme-dreamy-night {
+  --color-bg: #000000;
+  --color-card: #0f0720;
+  --color-text: #ffffff;
+  --color-text-light: #f3e8ff;
+  --color-border: #facc15;
+}
+
+body.theme-dreamy-night .bg-bg {
+  background-color: #0b0416 !important;
 }
 
 body.theme-dreamy-night .card,
 body.theme-dreamy-night .card-sparkle,
-body.theme-dreamy-night .bg-card {
-  background-color: #170d2b !important;
-  border-color: #5b21b6 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+body.theme-dreamy-night .bg-card,
+body.theme-dreamy-night [class*="bg-card/"] {
+  background-color: #160c2a !important;
+  border-color: #6d28d9 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
 }
 
-/* Force light utility background classes to dark midnight purple in Dreamy Night */
-body.theme-dreamy-night .bg-white:not(.art-drawing-surface):not(.art-drawing-surface *),
-body.theme-dreamy-night .bg-purple-50,
-body.theme-dreamy-night .bg-purple-100,
-body.theme-dreamy-night .bg-neutral-50,
-body.theme-dreamy-night .bg-neutral-100,
-body.theme-dreamy-night .bg-slate-50,
-body.theme-dreamy-night .bg-slate-100,
-body.theme-dreamy-night .bg-gray-50,
-body.theme-dreamy-night .bg-gray-100,
-body.theme-dreamy-night .bg-amber-50,
+/* Force ALL light & pastel utility backgrounds (including /opacity variants) to deep midnight surfaces */
+body.theme-dreamy-night .bg-white:not(.art-drawing-surface):not(.art-drawing-surface *):not(.rounded-full.h-4.w-4),
+body.theme-dreamy-night [class*="bg-white/8"]:not(.art-drawing-surface),
+body.theme-dreamy-night [class*="bg-white/9"]:not(.art-drawing-surface),
+body.theme-dreamy-night [class*="bg-purple-50"],
+body.theme-dreamy-night [class*="bg-purple-100"],
+body.theme-dreamy-night [class*="bg-purple-200"],
+body.theme-dreamy-night [class*="bg-neutral-50"],
+body.theme-dreamy-night [class*="bg-neutral-100"],
+body.theme-dreamy-night [class*="bg-neutral-200"],
+body.theme-dreamy-night [class*="bg-slate-50"],
+body.theme-dreamy-night [class*="bg-slate-100"],
+body.theme-dreamy-night [class*="bg-slate-200"],
+body.theme-dreamy-night [class*="bg-gray-50"],
+body.theme-dreamy-night [class*="bg-gray-100"],
+body.theme-dreamy-night [class*="bg-gray-200"],
+body.theme-dreamy-night [class*="bg-amber-50"],
+body.theme-dreamy-night [class*="bg-amber-100"],
+body.theme-dreamy-night [class*="bg-amber-200"],
+body.theme-dreamy-night [class*="bg-amber-300"],
+body.theme-dreamy-night [class*="bg-yellow-50"],
+body.theme-dreamy-night [class*="bg-yellow-100"],
+body.theme-dreamy-night [class*="bg-emerald-50"],
+body.theme-dreamy-night [class*="bg-emerald-100"],
+body.theme-dreamy-night [class*="bg-green-50"],
+body.theme-dreamy-night [class*="bg-green-100"],
+body.theme-dreamy-night [class*="bg-blue-50"],
+body.theme-dreamy-night [class*="bg-blue-100"],
+body.theme-dreamy-night [class*="bg-indigo-50"],
+body.theme-dreamy-night [class*="bg-indigo-100"],
+body.theme-dreamy-night [class*="bg-violet-50"],
+body.theme-dreamy-night [class*="bg-violet-100"],
+body.theme-dreamy-night [class*="bg-fuchsia-50"],
+body.theme-dreamy-night [class*="bg-fuchsia-100"],
+body.theme-dreamy-night [class*="bg-orange-50"],
+body.theme-dreamy-night [class*="bg-orange-100"],
+body.theme-dreamy-night [class*="bg-rose-50"],
+body.theme-dreamy-night [class*="bg-rose-100"],
 body.theme-dreamy-night .bg-surface {
   background-color: #1e113a !important;
-  border-color: #5b21b6 !important;
-  color: #f8f6ff;
+  border-color: #6d28d9 !important;
+  color: #ffffff;
+}
+
+/* Override white-tinted gradients in Dreamy Night */
+body.theme-dreamy-night [class*="from-white"] {
+  background-image: none !important;
+  background-color: #160c2a !important;
 }
 
 /* Drawing paper must remain clean white */
@@ -147,19 +235,43 @@ body.theme-dreamy-night li {
   color: #f3e8ff;
 }
 
-/* Invert all dark utility text classes to bright readable shades */
-body.theme-dreamy-night [class*="text-purple-9"],
-body.theme-dreamy-night [class*="text-purple-8"],
-body.theme-dreamy-night [class*="text-purple-7"],
-body.theme-dreamy-night [class*="text-slate-9"],
-body.theme-dreamy-night [class*="text-slate-8"],
-body.theme-dreamy-night [class*="text-slate-7"],
-body.theme-dreamy-night [class*="text-gray-9"],
-body.theme-dreamy-night [class*="text-gray-8"],
-body.theme-dreamy-night [class*="text-neutral-9"],
-body.theme-dreamy-night [class*="text-neutral-8"],
+/* Invert all dark utility text classes to bright readable shades (except on bright solid accent pills/buttons) */
+body.theme-dreamy-night [class*="text-purple-9"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]):not([class*="bg-emerald-4"]):not([class*="bg-rose-4"]),
+body.theme-dreamy-night [class*="text-purple-8"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-purple-7"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-slate-9"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]):not([class*="bg-emerald-4"]):not([class*="bg-rose-4"]),
+body.theme-dreamy-night [class*="text-slate-8"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-slate-7"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-gray-9"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-gray-8"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-neutral-9"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-neutral-8"]:not([class*="bg-amber-4"]):not([class*="bg-yellow-4"]),
+body.theme-dreamy-night [class*="text-emerald-9"],
+body.theme-dreamy-night [class*="text-emerald-8"],
+body.theme-dreamy-night [class*="text-green-9"],
+body.theme-dreamy-night [class*="text-green-8"],
+body.theme-dreamy-night [class*="text-blue-9"],
+body.theme-dreamy-night [class*="text-blue-8"],
+body.theme-dreamy-night [class*="text-orange-9"],
+body.theme-dreamy-night [class*="text-orange-8"],
+body.theme-dreamy-night [class*="text-rose-9"],
+body.theme-dreamy-night [class*="text-rose-8"],
 body.theme-dreamy-night .text-text {
-  color: #f8f6ff !important;
+  color: #ffffff !important;
+}
+
+/* Always keep dark ink on bright yellow/amber/emerald/rose solid buttons & badges */
+body.theme-dreamy-night [class*="bg-amber-400"],
+body.theme-dreamy-night [class*="bg-yellow-400"],
+body.theme-dreamy-night [class*="bg-emerald-400"],
+body.theme-dreamy-night [class*="bg-rose-400"] {
+  color: #0f172a !important;
+}
+body.theme-dreamy-night [class*="bg-amber-400"] *,
+body.theme-dreamy-night [class*="bg-yellow-400"] *,
+body.theme-dreamy-night [class*="bg-emerald-400"] *,
+body.theme-dreamy-night [class*="bg-rose-400"] * {
+  color: #0f172a !important;
 }
 
 body.theme-dreamy-night [class*="text-purple-6"],
@@ -169,7 +281,7 @@ body.theme-dreamy-night [class*="text-slate-5"],
 body.theme-dreamy-night [class*="text-gray-6"],
 body.theme-dreamy-night [class*="text-gray-5"],
 body.theme-dreamy-night .text-text-light {
-  color: #d8b4fe !important;
+  color: #e9d5ff !important;
 }
 
 /* Bright gold/amber accents on dark midnight backgrounds */
@@ -179,7 +291,7 @@ body.theme-dreamy-night [class*="text-amber-7"],
 body.theme-dreamy-night [class*="text-yellow-7"],
 body.theme-dreamy-night [class*="text-yellow-8"],
 body.theme-dreamy-night [class*="text-yellow-9"] {
-  color: #fef08a !important;
+  color: #fde047 !important;
 }
 
 /* Forms, Modals, Inputs in Dreamy Night */
@@ -642,6 +754,88 @@ body.extra-large-text {
 
 .animate-fade-in {
   animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes dropIntoBasket {
+  0% {
+    opacity: 0;
+    transform: translateY(-76px) scale(1.35) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(7px) scale(0.92) rotate(4deg);
+  }
+  85% {
+    transform: translateY(-4px) scale(1.05) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.animate-drop-into-basket {
+  animation: dropIntoBasket 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes basketCatch {
+  0% { transform: scale(1) translateY(0); }
+  40% { transform: scale(1.03, 0.96) translateY(5px); }
+  75% { transform: scale(0.99, 1.02) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+.animate-basket-catch {
+  animation: basketCatch 0.42s ease-out;
+}
+
+@keyframes floatUpBurst {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px) scale(0.95);
+  }
+}
+
+.animate-float-burst {
+  animation: floatUpBurst 0.85s ease-out forwards;
+}
+
+@keyframes sliceEatFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(22px, -22px) scale(1.2) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(56px, -8px) scale(0.5) rotate(24deg);
+  }
+}
+
+.animate-slice-fly {
+  animation: sliceEatFly 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes friendChomp {
+  0% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.24) rotate(-8deg); }
+  65% { transform: scale(0.94) rotate(8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.animate-friend-chomp {
+  animation: friendChomp 0.45s ease-out;
 }
 
 /* ---- Visually Hidden ---- */

@@ -97,9 +97,15 @@ export default function SettingsPage() {
           />
           <ToggleSetting
             label="Reduced Motion"
-            description="Minimizes animations and transitions across the platform."
+            description="Stops animations and transitions across the entire platform."
             checked={settings.reducedMotion}
             onChange={(checked) => handleUpdate({ reducedMotion: checked })}
+          />
+          <ToggleSetting
+            label="Dyslexia-Friendly & Calm Reading"
+            description="Increases letter spacing, word spacing, and line height while turning off cursive italics and sparkles."
+            checked={Boolean(settings.dyslexiaFriendly)}
+            onChange={(checked) => handleUpdate({ dyslexiaFriendly: checked })}
           />
         </div>
       </section>

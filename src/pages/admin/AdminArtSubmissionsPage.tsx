@@ -61,6 +61,15 @@ export default function AdminArtSubmissionsPage() {
     fetchData();
   }, [activeFilter]);
 
+  useEffect(() => {
+    if (!selectedSubmission) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeReviewModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedSubmission]);
+
   const openReviewModal = (item: ArtSubmission) => {
     setSelectedSubmission(item);
     setApprovedPriceInput(

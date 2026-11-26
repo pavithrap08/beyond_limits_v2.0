@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   ChevronLeft,
   CheckCircle2,
@@ -12,17 +12,22 @@ import {
   Lightbulb,
   Zap,
   Award,
+  Wind,
 } from 'lucide-react';
 import { quizzes, courses } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
-import type { QuizAttempt } from '../../types';
+import type { QuizAttempt, QuizQuestion } from '../../types';
 import { generateRecommendations, getRecommendationMeta } from '../../services/recommendationService';
+import { playEarcon } from '../../context/VoiceNavigationContext';
+import BreathingBreakModal from '../../components/BreathingBreakModal';
+import { ADAPTIVE_BONUS_QUESTIONS, getAdaptiveScaffoldTip } from '../../data/adaptiveChallengeBank';
+import { api } from '../../services/apiClient';
 
 type QuizState = 'taking' | 'reviewing' | 'results';
 
 export default function QuizPage() {
   const { id } = useParams<{ id: string }>();
-  const { progress, submitQuizAttempt } = useProgress();
+  const { progress, submitQuizAttempt, awardXp } = useProgress();
 
   const quiz = useMemo(() => quizzes.find((q) => q.id === id), [id]);
   const course = useMemo(
@@ -31,11 +36,30 @@ export default function QuizPage() {
   );
 
   const [state, setState] = useState<QuizState>('taking');
+  const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(() => quiz?.questions ?? []);
+  const [bonusInjected, setBonusInjected] = useState(false);
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [showExplanation, setShowExplanation] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [adaptiveMode, setAdaptiveMode] = useState<'support' | 'standard' | 'accelerated'>('standard');
+  const [showBreakModal, setShowBreakModal] = useState(false);
+
+  // Sync activeQuestions when navigating between different quizzes
+  useEffect(() => {
+    setActiveQuestions(quiz?.questions ?? []);
+    setBonusInjected(false);
+    setCurrentQ(0);
+    setAnswers({});
+    setShowExplanation(false);
+    setShowHint(false);
+    setStreak(0);
+    setAdaptiveMode('standard');
+    setState('taking');
+    setAttempt(null);
+  }, [quiz]);
 
   if (!quiz || !course) {
     return (
@@ -49,20 +73,44 @@ export default function QuizPage() {
     );
   }
 
-  const question = quiz.questions[currentQ];
+  const question = activeQuestions[currentQ] || quiz.questions[0];
   const selectedAnswer = answers[question?.id];
   const isCorrect = selectedAnswer === question?.correctOptionId;
-  const totalQuestions = quiz.questions.length;
+  const totalQuestions = activeQuestions.length;
 
   const selectAnswer = (questionId: string, optionId: string) => {
     if (state !== 'taking') return;
     setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
     setShowExplanation(true);
+    const correctNow = optionId === question?.correctOptionId;
+    if (correctNow) {
+      playEarcon('recognized');
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
+      if (questionId.startsWith('adaptive-bonus-')) {
+        awardXp(75);
+      }
+      if (nextStreak >= 2) {
+        setAdaptiveMode('accelerated');
+        // Dynamically inject a Bonus Mastery Challenge Question once per quiz!
+        if (!bonusInjected && ADAPTIVE_BONUS_QUESTIONS[course.id]) {
+          setBonusInjected(true);
+          setActiveQuestions((prev) => [...prev, ADAPTIVE_BONUS_QUESTIONS[course.id]]);
+        }
+      } else {
+        setAdaptiveMode('standard');
+      }
+    } else {
+      playEarcon('error');
+      setStreak(0);
+      setAdaptiveMode('support');
+    }
   };
 
   const nextQuestion = () => {
     setShowExplanation(false);
-    setShowHint(false);
+    // Automatically reveal helpful hint on next question if adaptive support is active
+    setShowHint(adaptiveMode === 'support');
     if (currentQ < totalQuestions - 1) {
       setCurrentQ(currentQ + 1);
     } else {
@@ -74,7 +122,7 @@ export default function QuizPage() {
     let score = 0;
     const topicScores: Record<string, { correct: number; total: number }> = {};
 
-    for (const q of quiz.questions) {
+    for (const q of activeQuestions) {
       const topic = q.topic;
       if (!topicScores[topic]) topicScores[topic] = { correct: 0, total: 0 };
       topicScores[topic].total++;
@@ -94,14 +142,21 @@ export default function QuizPage() {
     };
 
     submitQuizAttempt(quizAttempt);
+    // Persist attempt asynchronously to Spring Boot backend when logged in
+    api.submitQuiz(quiz.id, answers).catch(() => {});
     setAttempt(quizAttempt);
     setState('results');
   };
 
   const retakeQuiz = () => {
+    setActiveQuestions(quiz.questions);
+    setBonusInjected(false);
     setAnswers({});
     setCurrentQ(0);
     setShowExplanation(false);
+    setShowHint(false);
+    setStreak(0);
+    setAdaptiveMode('standard');
     setState('taking');
     setAttempt(null);
   };
@@ -217,10 +272,10 @@ export default function QuizPage() {
 
           <p className="text-sm text-text-light leading-relaxed mb-4">
             {percentage < 60
-              ? 'Our adaptive algorithm analyzed your response patterns across the visual questions. Based on identified struggle topics, your curriculum difficulty has been dynamically adjusted to foundational mode, offering visual and tactile reinforcement to build confidence.'
+              ? `Great effort, Champ! Our adaptive engine analyzed your answers in ${course.title} and adjusted your path to Foundational Scaffolding — giving you hands-on practice and extra visual hints so you can master these concepts stress-free.`
               : percentage < 80
-              ? 'Great performance! The adaptive engine verified steady retention of core concepts. Pacing is calibrated at the standard intermediate level with progressive challenge integration.'
-              : 'Exceptional work! You demonstrated 80%+ mastery across biological systems, photosynthesis, and food webs. The adaptive engine has accelerated your curriculum and unlocked advanced modules.'}
+              ? `Awesome progress, Champ! The adaptive engine verified steady mastery in ${course.title}. Your learning path is calibrated at Steady Progression with targeted review recommendations below.`
+              : `Unstoppable, Champ! You achieved 80%+ mastery in ${course.title}. The adaptive engine has accelerated your curriculum and unlocked your next challenge modules!`}
           </p>
 
           {/* Real-time topic calibration summary */}
@@ -493,7 +548,36 @@ export default function QuizPage() {
           Back to Courses
         </Link>
         <h1 className="text-xl sm:text-2xl font-bold text-text">{quiz.title}</h1>
-        <p className="text-text-light text-sm mt-1">{quiz.description}</p>
+        <p className="text-text-light text-sm mt-1">
+          {quiz.description || `Adaptive MCQ checkpoint for ${course.title} — short, clear, and tailored to your pace!`}
+        </p>
+
+        {/* Live Adaptive Engine Pacing & Streak Indicator */}
+        <div className="flex flex-wrap items-center gap-2 mt-3">
+          <span className="badge badge-teal text-xs font-bold inline-flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+            {adaptiveMode === 'accelerated'
+              ? 'Adaptive Pace: 🚀 Accelerated Mastery'
+              : adaptiveMode === 'support'
+              ? 'Adaptive Pace: 🌱 Extra Hints Active'
+              : 'Adaptive Pace: ⚡ Steady Flow'}
+          </span>
+          {streak > 0 && (
+            <span className="badge badge-amber text-xs font-black">
+              🔥 {streak} Streak!
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowBreakModal(true)}
+            className="ml-auto px-3 py-1 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+            title="Take a calm 1-minute breathing break"
+          >
+            <Wind className="w-3.5 h-3.5" />
+            <span>🌿 Breathing Break</span>
+          </button>
+        </div>
+        <BreathingBreakModal isOpen={showBreakModal} onClose={() => setShowBreakModal(false)} />
       </div>
 
       {/* Progress */}
@@ -519,9 +603,26 @@ export default function QuizPage() {
 
       {/* Question */}
       <div className="card p-6" role="group" aria-labelledby={`question-${question.id}`}>
+        {question.id.startsWith('adaptive-bonus-') && (
+          <div className="mb-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-sm">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Adaptive Bonus Challenge Unlocked! (+75 Bonus XP)</span>
+          </div>
+        )}
+
         <h2 id={`question-${question.id}`} className="text-lg font-medium text-text mb-4">
           {question.text}
         </h2>
+
+        {adaptiveMode === 'support' && !showExplanation && (
+          <div className="mb-4 p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 border-2 border-purple-300 dark:border-purple-600 text-xs flex items-start gap-2 animate-fade-in">
+            <Lightbulb className="w-4 h-4 text-teal shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <span className="font-black text-text block">🌱 Adaptive Coach Tip (Extra Support Active):</span>
+              <span className="text-text-light">{question.hint || getAdaptiveScaffoldTip(question.topic)}</span>
+            </div>
+          </div>
+        )}
 
         {question.image && (
           <div className="mb-5 rounded-xl overflow-hidden border border-border shadow-sm bg-neutral-900/5 max-h-72 flex items-center justify-center">
@@ -658,10 +759,10 @@ export default function QuizPage() {
             } animate-fade-in`}
             role="alert"
           >
-            <p className={`font-semibold text-sm mb-1 ${isCorrect ? 'text-green-800' : 'text-amber-800'}`}>
-              {isCorrect ? '✓ Correct!' : '✗ Not quite right'}
+            <p className={`font-extrabold text-sm mb-1 ${isCorrect ? 'text-emerald-950' : 'text-amber-950'}`}>
+              {isCorrect ? '✓ Spot on, Champ!' : '💡 Good try, Champ — let’s learn this together!'}
             </p>
-            <p className={`text-sm ${isCorrect ? 'text-green-700' : 'text-amber-700'}`}>
+            <p className={`text-sm font-medium ${isCorrect ? 'text-emerald-900' : 'text-amber-950'}`}>
               {question.explanation}
             </p>
 

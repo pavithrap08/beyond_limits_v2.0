@@ -26,7 +26,7 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from 'lucide-react';
-import { useProgress } from '../../hooks/useProgress';
+import { useProgress, getLearnerRank } from '../../hooks/useProgress';
 import { useAuth } from '../../hooks/useAuth';
 import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
 import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
@@ -227,13 +227,24 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="badge badge-teal px-3 py-1.5 text-xs font-semibold shadow-xs">
-                🔥 {progress.streakDays}-Day Learning Streak
-              </span>
-              <span className="badge badge-lavender px-3 py-1.5 text-xs font-semibold shadow-xs">
-                ⭐ {user?.totalPoints ?? 350} Learning Points
-              </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {(() => {
+                const liveXp = Math.max(progress.totalXp ?? 350, user?.totalPoints ?? 350);
+                const rank = getLearnerRank(liveXp);
+                return (
+                  <>
+                    <span className="badge badge-amber px-3 py-1.5 text-xs font-black shadow-xs">
+                      {rank.emoji} Lv.{rank.level} {rank.title}
+                    </span>
+                    <span className="badge badge-teal px-3 py-1.5 text-xs font-semibold shadow-xs">
+                      🔥 {progress.streakDays}-Day Streak
+                    </span>
+                    <span className="badge badge-lavender px-3 py-1.5 text-xs font-semibold shadow-xs">
+                      ⭐ {liveXp} XP
+                    </span>
+                  </>
+                );
+              })()}
             </div>
             {/* Cute, Compact Theme Selector Toolbar */}
             <CompactThemeSelector />

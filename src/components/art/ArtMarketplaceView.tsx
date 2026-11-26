@@ -53,6 +53,16 @@ export default function ArtMarketplaceView({ onOpenUpload }: { onOpenUpload?: ()
     fetchListings();
   }, [selectedCategory, includeSold]);
 
+  // Keyboard accessibility: close modal on Escape
+  useEffect(() => {
+    if (!selectedItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedItem]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchListings();
@@ -269,6 +279,7 @@ export default function ArtMarketplaceView({ onOpenUpload }: { onOpenUpload?: ()
         >
           <div className="bg-card rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-border p-6 sm:p-8 space-y-6 relative">
             <button
+              autoFocus
               onClick={() => setSelectedItem(null)}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-neutral-100 text-text-light hover:text-text transition-colors"
               aria-label="Close modal"

@@ -194,14 +194,14 @@ export default function CreatorUploadView({
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-error/10 border border-error/30 text-error text-xs flex items-center gap-2">
+        <div role="alert" aria-live="assertive" className="p-4 rounded-xl bg-error/10 border border-error/30 text-error text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 rounded-xl bg-success/10 border border-success/30 text-success text-xs flex items-center gap-2">
+        <div role="status" aria-live="polite" className="p-4 rounded-xl bg-success/10 border border-success/30 text-success text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>

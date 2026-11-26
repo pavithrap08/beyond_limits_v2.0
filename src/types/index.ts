@@ -49,6 +49,7 @@ export interface QuizQuestion {
   id: string;
   text: string;
   image?: string;
+  hint?: string;
   options: QuizOption[];
   correctOptionId: string;
   explanation: string;
@@ -89,6 +90,7 @@ export interface LearningProgress {
   achievements: Achievement[];
   streakDays: number;
   totalLearningMinutes: number;
+  totalXp?: number;
 }
 
 export interface Achievement {
@@ -178,6 +180,7 @@ export interface AccessibilitySettings {
   speechToText: boolean;
   screenReaderOptimized: boolean;
   showAchievements: boolean;
+  dyslexiaFriendly?: boolean;
 }
 
 // ---- Future Module Types ----

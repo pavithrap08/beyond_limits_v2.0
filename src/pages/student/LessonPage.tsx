@@ -13,15 +13,17 @@ import {
   ListOrdered,
   Lightbulb,
   Sparkles,
-  Video,
+  Gamepad2,
   Bot,
+  Wind,
 } from 'lucide-react';
 import { lessons, courses } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
 import { useTextToSpeech } from '../../hooks/useTextToSpeech';
 import { useAccessibility } from '../../hooks/useAccessibility';
-import LessonVideoPlayer from '../../components/LessonVideoPlayer';
+import CourseGamifiedLab from '../../components/CourseGamifiedLab';
 import ScienceInteractiveLab from '../../components/ScienceInteractiveLab';
+import BreathingBreakModal from '../../components/BreathingBreakModal';
 
 const sectionTypeStyles: Record<string, { bg: string; label: string; border: string }> = {
   text: { bg: 'bg-white', label: 'Reading', border: 'border-border' },
@@ -51,7 +53,8 @@ export default function LessonPage() {
   });
   const [showNav, setShowNav] = useState(false);
   const [simplifiedMode, setSimplifiedMode] = useState(false);
-  const [viewMode, setViewMode] = useState<'reading' | 'video'>('video');
+  const [viewMode, setViewMode] = useState<'reading' | 'game'>('game');
+  const [showBreakModal, setShowBreakModal] = useState(false);
 
   if (!lesson || !course) {
     return (
@@ -149,7 +152,7 @@ export default function LessonPage() {
       handlePrev();
     };
 
-    const onShowVideo = () => setViewMode('video');
+    const onShowGame = () => setViewMode('game');
     const onShowText = () => setViewMode('reading');
 
     window.addEventListener('bl-voice-read-section', onReadSection);
@@ -158,7 +161,7 @@ export default function LessonPage() {
     window.addEventListener('bl-voice-stop-reading', onStopReading);
     window.addEventListener('bl-voice-next-section', onNextSection);
     window.addEventListener('bl-voice-prev-section', onPrevSection);
-    window.addEventListener('bl-voice-show-video', onShowVideo);
+    window.addEventListener('bl-voice-show-video', onShowGame);
     window.addEventListener('bl-voice-show-text', onShowText);
 
     return () => {
@@ -168,7 +171,7 @@ export default function LessonPage() {
       window.removeEventListener('bl-voice-stop-reading', onStopReading);
       window.removeEventListener('bl-voice-next-section', onNextSection);
       window.removeEventListener('bl-voice-prev-section', onPrevSection);
-      window.removeEventListener('bl-voice-show-video', onShowVideo);
+      window.removeEventListener('bl-voice-show-video', onShowGame);
       window.removeEventListener('bl-voice-show-text', onShowText);
     };
   }, [section, handleNext, handlePrev, tts]);
@@ -263,18 +266,18 @@ export default function LessonPage() {
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
-              setViewMode('video');
+              setViewMode('game');
               tts.stop();
             }}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              viewMode === 'video'
+              viewMode === 'game'
                 ? 'bg-purple-700 text-white shadow-md'
                 : 'text-purple-900 hover:bg-purple-100'
             }`}
           >
-            <Video className="w-4 h-4 text-amber-300" />
-            <span>{lesson.id === 'sci-1' ? '🔬 Interactive Discovery Lab' : '🎥 Animated Video Lesson'}</span>
-            <span className="badge badge-amber text-[10px] ml-0.5">{lesson.id === 'sci-1' ? 'Hands-On' : 'Visual Mode'}</span>
+            <Gamepad2 className="w-4 h-4 text-amber-300" />
+            <span>{lesson.id === 'sci-1' ? '🔬 Interactive Discovery Lab' : '🎮 Gamified Mission Lab'}</span>
+            <span className="badge badge-amber text-[10px] ml-0.5">Hands-On</span>
           </button>
           <button
             onClick={() => {
@@ -290,98 +293,73 @@ export default function LessonPage() {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>📖 Interactive Text & Steps</span>
+            <span>📖 Quick Steps & Text</span>
           </button>
         </div>
 
-        <span className="text-xs text-text-light font-medium px-2">
-          {viewMode === 'video' ? 'Say "Read text" anytime' : 'Say "Watch video" anytime'}
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setShowBreakModal(true)}
+            className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Take a calm 1-minute breathing break"
+          >
+            <Wind className="w-3.5 h-3.5" />
+            <span>🌿 Breathing Break</span>
+          </button>
+          <Link
+            to={`/student/quiz/${lesson.quizId || course.quizIds[0] || 'quiz-math-1'}`}
+            className="text-xs font-bold text-teal hover:underline px-2 flex items-center gap-1"
+          >
+            <span>⚡ Jump to Adaptive Quiz</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* VIEW MODE 1: INTERACTIVE DISCOVERY LAB / ANIMATED VIDEO */}
-      {viewMode === 'video' ? (
+      <BreathingBreakModal isOpen={showBreakModal} onClose={() => setShowBreakModal(false)} />
+
+      {/* VIEW MODE 1: GAMIFIED INTERACTIVE MISSION LAB */}
+      {viewMode === 'game' ? (
         <div className="space-y-6 animate-fade-in">
           {lesson.id === 'sci-1' ? (
             <ScienceInteractiveLab
-              targetQuizUrl="/student/quiz/quiz-sci-1"
+              targetQuizUrl={`/student/quiz/${lesson.quizId || course.quizIds[0] || 'quiz-sci-1'}`}
               onComplete={() => {
                 completeLesson(lesson.id);
               }}
             />
           ) : (
-            <LessonVideoPlayer
+            <CourseGamifiedLab
+              courseId={course.id}
               lessonId={lesson.id}
+              lessonTitle={lesson.title}
+              targetQuizUrl={`/student/quiz/${lesson.quizId || course.quizIds[0] || 'quiz-math-1'}`}
               onComplete={() => {
                 completeLesson(lesson.id);
               }}
             />
           )}
-
-          {/* Video Lesson Key Insights & Progress Actions (for non-interactive lessons) */}
-          {lesson.id !== 'sci-1' && (
-            <div className="card p-6 border-purple-200/80 bg-card space-y-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                <h3 className="font-bold text-base text-text">Video Lesson Takeaways</h3>
-              </div>
-              <span className="badge badge-teal text-xs">Self-Paced Visual Learning</span>
-            </div>
-
-            <p className="text-xs sm:text-sm text-text-light leading-relaxed">
-              You just explored the visual animated breakdown for <strong>{lesson.title}</strong>.
-              You can replay any chapter above with synchronized captions and audio, read the full text with exercises, or advance to the next milestone!
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border">
-              <button
-                onClick={() => setViewMode('reading')}
-                className="btn btn-outline w-full sm:w-auto text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Read Full Step-by-Step Text</span>
-              </button>
-
-              <button
-                onClick={handleNext}
-                className="btn btn-primary w-full sm:w-auto text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-purple-500/20 cursor-pointer"
-              >
-                <span>
-                  {isLastSection
-                    ? lesson.quizId
-                      ? 'Complete & Take Checkpoint Quiz'
-                      : lesson.nextLessonId
-                        ? 'Complete & Next Lesson'
-                        : 'Complete Lesson'
-                    : 'Next Section'}
-                </span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          )}
         </div>
       ) : (
         /* VIEW MODE 2: INTERACTIVE READING VIEW */
         <>
-          {/* Banner prompting visual video */}
+          {/* Banner prompting gamified interactive mission */}
           <div className="p-3.5 rounded-2xl bg-gradient-to-r from-purple-900 to-indigo-900 text-white flex items-center justify-between gap-3 shadow-md animate-fade-in">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-amber-400 text-purple-950 flex items-center justify-center font-bold text-sm shadow-xs">
-                🎬
+                🎮
               </div>
               <div>
-                <span className="font-bold text-xs sm:text-sm block text-white">Prefer visual learning?</span>
-                <span className="text-[11px] text-purple-200">Watch the 1-minute animated video breakdown with voice narration!</span>
+                <span className="font-bold text-xs sm:text-sm block text-white">Want to play & learn hands-on?</span>
+                <span className="text-[11px] text-purple-200">Complete 3 quick interactive missions and unlock your Adaptive Quiz!</span>
               </div>
             </div>
             <button
-              onClick={() => setViewMode('video')}
+              onClick={() => setViewMode('game')}
               className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-purple-950 font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm cursor-pointer flex-shrink-0"
             >
-              <Video className="w-3.5 h-3.5" />
-              <span>Watch Video</span>
+              <Gamepad2 className="w-3.5 h-3.5" />
+              <span>Play Mission</span>
             </button>
           </div>
 

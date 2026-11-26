@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { lessons } from '../../data/mockData';
+import { useProgress } from '../../hooks/useProgress';
+import { analyzeTopicPerformance } from '../../services/recommendationService';
 import type { LearningMode, TutorAction, TutorMessage, TutorQuizQuestion } from '../../types';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -104,6 +106,21 @@ export default function AiTutorPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  const { progress } = useProgress();
+
+  // Compute live adaptive mastery profile from recent quiz attempts
+  const adaptiveInsight = useMemo(() => {
+    const perf = analyzeTopicPerformance(progress.quizAttempts);
+    if (perf.length === 0) return null;
+    const sorted = [...perf].sort((a, b) => a.percentage - b.percentage);
+    const weakest = sorted[0];
+    const strongest = sorted[sorted.length - 1];
+    return {
+      needsPractice: weakest && weakest.percentage < 75 ? weakest : null,
+      mastered: strongest && strongest.percentage >= 80 ? strongest : null,
+    };
+  }, [progress.quizAttempts]);
 
   // Lesson context info
   const currentLesson = useMemo(() => {
@@ -462,7 +479,12 @@ export default function AiTutorPage() {
       </div>
 
       {/* Chat Messages Container */}
-      <div className="card p-4 sm:p-6 bg-slate-50/80 min-h-[420px] max-h-[600px] overflow-y-auto space-y-4 border-2 border-purple-200/90 shadow-inner">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-label="AI Tutor conversation messages"
+        className="card p-4 sm:p-6 bg-slate-50/80 min-h-[420px] max-h-[600px] overflow-y-auto space-y-4 border-2 border-purple-200/90 shadow-inner"
+      >
         {/* Welcome State when no messages */}
         {messages.length === 0 && (
           <div className="py-6 text-center max-w-2xl mx-auto space-y-6 animate-fade-in">
@@ -476,6 +498,48 @@ export default function AiTutorPage() {
                 Ask me any question you want to understand. I will give you quick, kind, and crystal-clear explanations with zero boring over-explaining!
               </p>
             </div>
+
+            {/* Adaptive Tutor Coach Card (Synced with Quiz Topic Mastery) */}
+            {adaptiveInsight && (adaptiveInsight.needsPractice || adaptiveInsight.mastered) && (
+              <div className="p-4 rounded-2xl border-2 border-purple-400 bg-purple-950 text-white text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+                <div className="space-y-1">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
+                    ⚡ Adaptive AI Coach
+                  </span>
+                  {adaptiveInsight.needsPractice ? (
+                    <p className="text-xs sm:text-sm font-bold text-white">
+                      Hey Champ! I noticed{' '}
+                      <span className="text-amber-300 capitalize">
+                        {adaptiveInsight.needsPractice.topic.replace(/-/g, ' ')}
+                      </span>{' '}
+                      was a bit tricky ({adaptiveInsight.needsPractice.percentage}%). Want a fun 30-second warm-up?
+                    </p>
+                  ) : (
+                    <p className="text-xs sm:text-sm font-bold text-white">
+                      You&apos;re crushing{' '}
+                      <span className="text-emerald-300 capitalize">
+                        {adaptiveInsight.mastered!.topic.replace(/-/g, ' ')}
+                      </span>{' '}
+                      ({adaptiveInsight.mastered!.percentage}%)! Ready for a fun Boss-Level challenge?
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={() => {
+                    if (adaptiveInsight.needsPractice) {
+                      const topicName = adaptiveInsight.needsPractice.topic.replace(/-/g, ' ');
+                      sendMessage(`Give me a super short, fun, encouraging 2-step warm-up to master ${topicName}!`);
+                    } else if (adaptiveInsight.mastered) {
+                      const topicName = adaptiveInsight.mastered.topic.replace(/-/g, ' ');
+                      sendMessage(`Give me 1 exciting Boss-Level challenge puzzle on ${topicName}!`);
+                    }
+                  }}
+                  className="btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shrink-0 cursor-pointer"
+                >
+                  {adaptiveInsight.needsPractice ? '⚡ Start 30s Warm-Up' : '🚀 Boss Challenge!'}
+                </button>
+              </div>
+            )}
 
             {/* Suggested Starter Questions */}
             <div className="text-left space-y-2 pt-2">
