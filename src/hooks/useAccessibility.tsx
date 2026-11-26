@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, createContext, useContext, type React
 import type { AccessibilitySettings } from '../types';
 
 const defaultSettings: AccessibilitySettings = {
+  theme: 'morning-sun',
   textSize: 'default',
   highContrast: false,
   reducedMotion: false,
@@ -42,6 +43,11 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
     // High contrast
     body.classList.toggle('high-contrast', settings.highContrast);
+
+    // Theme (Morning Sun, Dreamy Night, Monochrome Mind)
+    const currentTheme = settings.theme || 'morning-sun';
+    body.classList.remove('theme-morning-sun', 'theme-dreamy-night', 'theme-monochrome-mind');
+    body.classList.add(`theme-${currentTheme}`);
 
     // Reduced motion
     if (settings.reducedMotion) {

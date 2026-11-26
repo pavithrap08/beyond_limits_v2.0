@@ -4,17 +4,12 @@ import {
   Tag,
   Sparkles,
   ShoppingBag,
-  ExternalLink,
   CheckCircle2,
-  AlertCircle,
   Eye,
-  Filter,
-  Layers,
-  Heart,
   X,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
-import type { ArtSubmission, ArtCategory } from '../../types';
+import type { ArtSubmission } from '../../types';
 
 const CATEGORIES: { key: string; label: string; icon: string }[] = [
   { key: 'ALL', label: 'All Crafts & Art', icon: '🎨' },
@@ -190,7 +185,7 @@ export default function ArtMarketplaceView({ onOpenUpload }: { onOpenUpload?: ()
             return (
               <div
                 key={item.id}
-                className="card p-0 overflow-hidden border border-border hover:shadow-lg transition-all duration-200 flex flex-col group bg-white"
+                className="card p-0 overflow-hidden border border-border hover:shadow-lg transition-all duration-200 flex flex-col group bg-card"
               >
                 {/* Image Container */}
                 <div className="relative aspect-4/3 w-full bg-neutral-100 overflow-hidden">
@@ -272,7 +267,7 @@ export default function ArtMarketplaceView({ onOpenUpload }: { onOpenUpload?: ()
           aria-modal="true"
           aria-labelledby="modal-art-title"
         >
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-purple-100 p-6 sm:p-8 space-y-6 relative">
+          <div className="bg-card rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-border p-6 sm:p-8 space-y-6 relative">
             <button
               onClick={() => setSelectedItem(null)}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-neutral-100 text-text-light hover:text-text transition-colors"

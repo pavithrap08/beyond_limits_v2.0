@@ -2,22 +2,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #faf7ff;
+  --color-bg: #f5f3ff;
   --color-sage: #ede9ff;
   --color-sage-dark: #d8d0ff;
-  --color-teal: #7c3aed;
-  --color-teal-light: #8b5cf6;
-  --color-teal-dark: #6d28d9;
-  --color-lavender: #f3e8ff;
-  --color-lavender-dark: #e9d5ff;
-  --color-text: #2d1b4e;
-  --color-text-light: #6b46c1;
+  --color-teal: #4c1d95;
+  --color-teal-light: #581c87;
+  --color-teal-dark: #2e0854;
+  --color-lavender: #ede9fe;
+  --color-lavender-dark: #ddd6fe;
+  --color-text: #1a052e;
+  --color-text-light: #2e1065;
   --color-card: #ffffff;
-  --color-border: #ddd6fe;
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-error: #dc2626;
-  --color-info: #2563eb;
+  --color-border: #a855f7;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-error: #b91c1c;
+  --color-info: #1d4ed8;
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
@@ -56,13 +56,258 @@ body {
 /* High contrast mode */
 body.high-contrast {
   --color-bg: #FFFFFF;
-  --color-sage: #e0d9ff;
-  --color-teal: #4c1d95;
-  --color-lavender: #ede9fe;
-  --color-text: #111111;
-  --color-text-light: #3b1f7a;
+  --color-sage: #ede9fe;
+  --color-teal: #3b0764;
+  --color-lavender: #f3e8ff;
+  --color-text: #000000;
+  --color-text-light: #1f2937;
   --color-card: #FFFFFF;
-  --color-border: #9ca3af;
+  --color-border: #64748b;
+}
+
+/* ---- Theme Modes: Morning Sun, Dreamy Night, Monochrome Mind ---- */
+
+/* 1. ☀️ Morning Sun (Default Bright Education Theme) */
+body.theme-morning-sun {
+  --color-bg: #fbf9fe;
+  --color-card: #ffffff;
+  --color-text: #1a052e;
+  --color-text-light: #2e1065;
+  --color-border: #a855f7;
+  --color-teal: #4c1d95;
+  --color-teal-light: #581c87;
+  --color-teal-dark: #2e0854;
+  --color-sage: #ede9ff;
+  --color-lavender: #ede9fe;
+}
+
+/* 2. 🌙 Dreamy Night (Deep Starlit Purple Theme) */
+body.theme-dreamy-night {
+  --color-bg: #0c0517;
+  --color-card: #170d2b;
+  --color-text: #f8f6ff;
+  --color-text-light: #e0d0fe;
+  --color-border: #6d28d9;
+  --color-teal: #a855f7;
+  --color-teal-light: #c084fc;
+  --color-teal-dark: #9333ea;
+  --color-sage: #28124a;
+  --color-sage-dark: #3a1a6b;
+  --color-lavender: #2c1252;
+  --color-lavender-dark: #431b7d;
+  color-scheme: dark;
+  color: #f8f6ff;
+  background-color: #0c0517;
+}
+
+body.theme-dreamy-night .card,
+body.theme-dreamy-night .card-sparkle,
+body.theme-dreamy-night .bg-card {
+  background-color: #170d2b !important;
+  border-color: #5b21b6 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Force light utility background classes to dark midnight purple in Dreamy Night */
+body.theme-dreamy-night .bg-white:not(.art-drawing-surface):not(.art-drawing-surface *),
+body.theme-dreamy-night .bg-purple-50,
+body.theme-dreamy-night .bg-purple-100,
+body.theme-dreamy-night .bg-neutral-50,
+body.theme-dreamy-night .bg-neutral-100,
+body.theme-dreamy-night .bg-slate-50,
+body.theme-dreamy-night .bg-slate-100,
+body.theme-dreamy-night .bg-gray-50,
+body.theme-dreamy-night .bg-gray-100,
+body.theme-dreamy-night .bg-amber-50,
+body.theme-dreamy-night .bg-surface {
+  background-color: #1e113a !important;
+  border-color: #5b21b6 !important;
+  color: #f8f6ff;
+}
+
+/* Drawing paper must remain clean white */
+body.theme-dreamy-night .art-drawing-surface,
+body.theme-dreamy-night .art-drawing-surface canvas {
+  background-color: #ffffff !important;
+}
+
+/* Typography & Headings in Dreamy Night */
+body.theme-dreamy-night h1,
+body.theme-dreamy-night h2,
+body.theme-dreamy-night h3,
+body.theme-dreamy-night h4,
+body.theme-dreamy-night h5,
+body.theme-dreamy-night h6 {
+  color: #ffffff !important;
+}
+
+body.theme-dreamy-night p,
+body.theme-dreamy-night label,
+body.theme-dreamy-night li {
+  color: #f3e8ff;
+}
+
+/* Invert all dark utility text classes to bright readable shades */
+body.theme-dreamy-night [class*="text-purple-9"],
+body.theme-dreamy-night [class*="text-purple-8"],
+body.theme-dreamy-night [class*="text-purple-7"],
+body.theme-dreamy-night [class*="text-slate-9"],
+body.theme-dreamy-night [class*="text-slate-8"],
+body.theme-dreamy-night [class*="text-slate-7"],
+body.theme-dreamy-night [class*="text-gray-9"],
+body.theme-dreamy-night [class*="text-gray-8"],
+body.theme-dreamy-night [class*="text-neutral-9"],
+body.theme-dreamy-night [class*="text-neutral-8"],
+body.theme-dreamy-night .text-text {
+  color: #f8f6ff !important;
+}
+
+body.theme-dreamy-night [class*="text-purple-6"],
+body.theme-dreamy-night [class*="text-purple-5"],
+body.theme-dreamy-night [class*="text-slate-6"],
+body.theme-dreamy-night [class*="text-slate-5"],
+body.theme-dreamy-night [class*="text-gray-6"],
+body.theme-dreamy-night [class*="text-gray-5"],
+body.theme-dreamy-night .text-text-light {
+  color: #d8b4fe !important;
+}
+
+/* Bright gold/amber accents on dark midnight backgrounds */
+body.theme-dreamy-night [class*="text-amber-9"],
+body.theme-dreamy-night [class*="text-amber-8"],
+body.theme-dreamy-night [class*="text-amber-7"],
+body.theme-dreamy-night [class*="text-yellow-7"],
+body.theme-dreamy-night [class*="text-yellow-8"],
+body.theme-dreamy-night [class*="text-yellow-9"] {
+  color: #fef08a !important;
+}
+
+/* Forms, Modals, Inputs in Dreamy Night */
+body.theme-dreamy-night .input,
+body.theme-dreamy-night input,
+body.theme-dreamy-night textarea,
+body.theme-dreamy-night select {
+  background-color: #1f113a !important;
+  border-color: #6d28d9 !important;
+  color: #f8f6ff !important;
+}
+
+body.theme-dreamy-night input::placeholder,
+body.theme-dreamy-night textarea::placeholder {
+  color: #a78bfa !important;
+}
+
+body.theme-dreamy-night dialog,
+body.theme-dreamy-night [role="dialog"],
+body.theme-dreamy-night .modal {
+  background-color: #170d2b !important;
+  border-color: #6d28d9 !important;
+  color: #f8f6ff !important;
+}
+
+/* Tables in Dreamy Night */
+body.theme-dreamy-night table,
+body.theme-dreamy-night thead,
+body.theme-dreamy-night tbody,
+body.theme-dreamy-night tr,
+body.theme-dreamy-night th,
+body.theme-dreamy-night td {
+  border-color: #4c1d95 !important;
+  color: #f8f6ff !important;
+}
+
+body.theme-dreamy-night thead,
+body.theme-dreamy-night th {
+  background-color: #1a0833 !important;
+  color: #e9d5ff !important;
+}
+
+body.theme-dreamy-night tr:hover {
+  background-color: #241142 !important;
+}
+
+/* Buttons in Dreamy Night */
+body.theme-dreamy-night .btn-ghost {
+  color: #f8f6ff !important;
+}
+body.theme-dreamy-night .btn-ghost:hover:not(:disabled) {
+  background: #28124a !important;
+}
+
+body.theme-dreamy-night .btn-secondary {
+  background: #28124a !important;
+  color: #e9d5ff !important;
+  border: 1px solid #6d28d9 !important;
+}
+body.theme-dreamy-night .btn-secondary:hover:not(:disabled) {
+  background: #3a1a6b !important;
+}
+
+body.theme-dreamy-night .btn-outline {
+  border-color: #a855f7 !important;
+  color: #e9d5ff !important;
+}
+body.theme-dreamy-night .btn-outline:hover:not(:disabled) {
+  background: #28124a !important;
+  color: #ffffff !important;
+}
+
+/* Badges in Dreamy Night */
+body.theme-dreamy-night .badge-teal,
+body.theme-dreamy-night .badge-lavender {
+  background-color: #2c1252 !important;
+  color: #f3e8ff !important;
+  border-color: #7c3aed !important;
+}
+
+body.theme-dreamy-night .badge-amber,
+body.theme-dreamy-night .badge-warning {
+  background-color: #451a03 !important;
+  color: #fef08a !important;
+  border-color: #d97706 !important;
+}
+
+body.theme-dreamy-night .badge-success {
+  background-color: #064e3b !important;
+  color: #a7f3d0 !important;
+  border-color: #059669 !important;
+}
+
+/* 3. ⚫ Monochrome Mind (Distraction-Free High-Contrast Focus Theme) */
+body.theme-monochrome-mind {
+  --color-bg: #ffffff;
+  --color-card: #ffffff;
+  --color-text: #000000;
+  --color-text-light: #111827;
+  --color-border: #000000;
+  --color-teal: #000000;
+  --color-teal-light: #1f2937;
+  --color-teal-dark: #111827;
+  --color-sage: #f3f4f6;
+  --color-sage-dark: #e5e7eb;
+  --color-lavender: #f9fafb;
+  --color-lavender-dark: #e5e7eb;
+}
+
+body.theme-monochrome-mind .card {
+  background-color: #ffffff;
+  border-color: #000000;
+  box-shadow: 0 3px 0 #000000;
+}
+
+body.theme-monochrome-mind .btn-primary {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #000000;
+}
+body.theme-monochrome-mind .btn-primary:hover {
+  background: #1f2937;
+}
+
+body.theme-monochrome-mind .badge {
+  background: #f3f4f6;
+  color: #000000;
+  border: 1px solid #000000;
 }
 
 /* Large text mode */
@@ -132,21 +377,22 @@ body.extra-large-text {
 }
 
 .card-sparkle {
-  background: #ffffff;
-  border: 1px solid #ddd6fe;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
 }
 
 /* ---- Card Styles ---- */
 .card {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(76, 29, 149, 0.08);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .card:hover {
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.08);
+  box-shadow: 0 6px 20px rgba(76, 29, 149, 0.14);
 }
 
 .card-interactive:hover {
@@ -277,13 +523,17 @@ body.extra-large-text {
 }
 
 .badge-teal {
-  background: var(--color-sage);
-  color: var(--color-teal-dark);
+  background: #ede9fe;
+  color: #4c1d95;
+  border: 1px solid #c4b5fd;
+  font-weight: 700;
 }
 
 .badge-lavender {
-  background: var(--color-lavender);
-  color: #5B4A8A;
+  background: #f3e8ff;
+  color: #3b0764;
+  border: 1px solid #d8b4fe;
+  font-weight: 700;
 }
 
 .badge-success {
@@ -294,6 +544,13 @@ body.extra-large-text {
 .badge-warning {
   background: #FEF3C7;
   color: #92400E;
+}
+
+.badge-amber {
+  background: #fde68a;
+  color: #78350f;
+  border: 1px solid #d97706;
+  font-weight: 800;
 }
 
 /* ---- Progress Bar ---- */
@@ -360,7 +617,9 @@ body.extra-large-text {
 
 .prose p {
   margin-bottom: 1rem;
-  color: var(--color-text-light);
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.75;
 }
 
 .prose ul, .prose ol {
@@ -370,7 +629,9 @@ body.extra-large-text {
 
 .prose li {
   margin-bottom: 0.375rem;
-  color: var(--color-text-light);
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.75;
 }
 
 /* ---- Animations ---- */

@@ -2,24 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   Palette,
   Search,
-  Filter,
   CheckCircle2,
   XCircle,
-  Clock,
   Eye,
   AlertCircle,
   ShoppingBag,
   Sparkles,
   Tag,
-  DollarSign,
-  ArrowRight,
   X,
-  Send,
-  Layers,
-  ChevronDown,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
-import type { ArtSubmission, ArtStats, ArtSubmissionStatus } from '../../types';
+import type { ArtSubmission, ArtStats } from '../../types';
 import { STATUS_CONFIG } from '../../components/art/CreatorSubmissionsList';
 
 const STATUS_FILTERS = [
@@ -177,29 +170,29 @@ export default function AdminArtSubmissionsPage() {
       {/* Stats Counter Cards */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          <div className="card p-3.5 bg-white text-center border-border">
+          <div className="card p-3.5 bg-card text-center border-border">
             <span className="text-[11px] text-text-light font-bold uppercase tracking-wider block">Total</span>
             <span className="text-2xl font-black text-text">{stats.total}</span>
           </div>
-          <div className="card p-3.5 bg-amber-50 text-center border-amber-200">
-            <span className="text-[11px] text-amber-800 font-bold uppercase tracking-wider block">Pending</span>
-            <span className="text-2xl font-black text-amber-700">{stats.pendingReview}</span>
+          <div className="card p-3.5 bg-amber-100/70 dark:bg-amber-950/50 text-center border-2 border-amber-400">
+            <span className="text-[11px] text-amber-950 dark:text-amber-200 font-black uppercase tracking-wider block">Pending</span>
+            <span className="text-2xl font-black text-amber-950 dark:text-amber-300">{stats.pendingReview}</span>
           </div>
-          <div className="card p-3.5 bg-blue-50 text-center border-blue-200">
-            <span className="text-[11px] text-blue-800 font-bold uppercase tracking-wider block">In Review</span>
-            <span className="text-2xl font-black text-blue-700">{stats.underReview}</span>
+          <div className="card p-3.5 bg-blue-50 dark:bg-blue-950/40 text-center border-2 border-blue-300">
+            <span className="text-[11px] text-blue-950 dark:text-blue-200 font-black uppercase tracking-wider block">In Review</span>
+            <span className="text-2xl font-black text-blue-900 dark:text-blue-300">{stats.underReview}</span>
           </div>
-          <div className="card p-3.5 bg-orange-50 text-center border-orange-200">
-            <span className="text-[11px] text-orange-800 font-bold uppercase tracking-wider block">Changes</span>
-            <span className="text-2xl font-black text-orange-700">{stats.changesRequested}</span>
+          <div className="card p-3.5 bg-orange-50 dark:bg-orange-950/40 text-center border-2 border-orange-300">
+            <span className="text-[11px] text-orange-950 dark:text-orange-200 font-black uppercase tracking-wider block">Changes</span>
+            <span className="text-2xl font-black text-orange-900 dark:text-orange-300">{stats.changesRequested}</span>
           </div>
-          <div className="card p-3.5 bg-emerald-50 text-center border-emerald-200">
-            <span className="text-[11px] text-emerald-800 font-bold uppercase tracking-wider block">Approved</span>
-            <span className="text-2xl font-black text-emerald-700">{stats.approved}</span>
+          <div className="card p-3.5 bg-emerald-50 dark:bg-emerald-950/40 text-center border-2 border-emerald-300">
+            <span className="text-[11px] text-emerald-950 dark:text-emerald-200 font-black uppercase tracking-wider block">Approved</span>
+            <span className="text-2xl font-black text-emerald-900 dark:text-emerald-300">{stats.approved}</span>
           </div>
-          <div className="card p-3.5 bg-purple-50 text-center border-purple-200">
-            <span className="text-[11px] text-purple-800 font-bold uppercase tracking-wider block">Listed</span>
-            <span className="text-2xl font-black text-purple-700">{stats.listedForSale}</span>
+          <div className="card p-3.5 bg-purple-50 dark:bg-purple-950/40 text-center border-2 border-purple-300">
+            <span className="text-[11px] text-purple-950 dark:text-purple-200 font-black uppercase tracking-wider block">Listed</span>
+            <span className="text-2xl font-black text-purple-900 dark:text-purple-300">{stats.listedForSale}</span>
           </div>
           <div className="card p-3.5 bg-teal/10 text-center border-teal/20">
             <span className="text-[11px] text-teal font-bold uppercase tracking-wider block">Sold</span>
@@ -260,7 +253,7 @@ export default function AdminArtSubmissionsPage() {
           </p>
         </div>
       ) : (
-        <div className="card p-0 overflow-hidden border border-border bg-white">
+        <div className="card p-0 overflow-hidden border border-border bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-neutral-50 border-b border-border text-text-light uppercase tracking-wider font-semibold">

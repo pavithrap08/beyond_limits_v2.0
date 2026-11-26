@@ -28,6 +28,7 @@ import SettingsPage from './pages/student/SettingsPage';
 import ArtAbilityPage from './pages/student/ArtAbilityPage';
 import GamesPage from './pages/student/GamesPage';
 import OpportunitiesPage from './pages/student/OpportunitiesPage';
+import AiTutorPage from './pages/student/AiTutorPage';
 
 // Admin Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -65,6 +66,8 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="learn" element={<LearnPage />} />
+                <Route path="ai-tutor" element={<AiTutorPage />} />
+                <Route path="ai-tutor/:lessonId" element={<AiTutorPage />} />
                 <Route path="lesson/:id" element={<LessonPage />} />
                 <Route path="quiz/:id" element={<QuizPage />} />
                 <Route path="progress" element={<ProgressPage />} />

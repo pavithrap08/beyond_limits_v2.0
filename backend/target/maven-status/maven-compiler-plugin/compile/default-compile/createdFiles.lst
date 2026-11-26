@@ -1,3 +1,4 @@
+com\beyondlimits\service\AiTutorService.class
 com\beyondlimits\service\QuizService.class
 com\beyondlimits\service\RecommendationService.class
 com\beyondlimits\dto\ArtSubmissionDto.class
@@ -22,17 +23,21 @@ com\beyondlimits\model\QuizAttempt.class
 com\beyondlimits\dto\QuizResultDto$QuestionFeedback.class
 com\beyondlimits\service\ArtSubmissionService.class
 com\beyondlimits\dto\ProgressSummaryDto.class
+com\beyondlimits\service\llm\GeminiLlmService.class
 com\beyondlimits\dto\ArtAdminReviewRequest.class
 com\beyondlimits\model\AccessibilitySettings.class
 com\beyondlimits\model\Course.class
 com\beyondlimits\model\LessonSection.class
 com\beyondlimits\dto\UserDto.class
 com\beyondlimits\controller\AuthController.class
+com\beyondlimits\controller\AiStatusController.class
 com\beyondlimits\BeyondLimitsApplication.class
 com\beyondlimits\repository\QuizRepository.class
+com\beyondlimits\config\GeminiConfig.class
 com\beyondlimits\repository\UserAchievementRepository.class
 com\beyondlimits\model\Lesson.class
 com\beyondlimits\repository\ArtSubmissionRepository.class
+com\beyondlimits\service\llm\LlmProvider.class
 com\beyondlimits\service\SettingsService.class
 com\beyondlimits\controller\LessonController.class
 com\beyondlimits\dto\AuthResponse.class

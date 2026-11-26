@@ -214,4 +214,31 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  // AI & Gemini status
+  getAiStatus: () => request<{ provider: string; model: string; configured: boolean; status: string; maskedApiKey: string }>('/ai/status'),
+  verifyAiConnection: () => request<{ provider: string; model: string; configured: boolean; status: string; latencyMs?: number; sampleResponse?: string; message: string }>('/ai/verify', { method: 'POST' }),
+
+  // AI Tutor
+  tutorChat: (data: {
+    userMessage: string;
+    conversationHistory: { role: string; content: string }[];
+    learningMode: string;
+    lessonTitle?: string;
+    lessonContent?: string;
+    actionType?: string;
+  }) =>
+    request<{
+      aiMessage: string;
+      isQuiz: boolean;
+      quizQuestions?: Array<{
+        question: string;
+        options: string[];
+        correctOptionIndex: number;
+        explanation: string;
+      }>;
+    }>('/ai/tutor/chat', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };

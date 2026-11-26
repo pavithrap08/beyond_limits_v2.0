@@ -259,7 +259,7 @@ export default function GamesPage() {
 
       {/* GAME 1: CONSTELLATION MEMORY */}
       {activeTab === 'memory' && (
-        <div className="card overflow-hidden border-2 border-purple-300/70 bg-white shadow-lg rounded-3xl">
+        <div className="card overflow-hidden border-2 border-purple-300/70 bg-card shadow-lg rounded-3xl">
           {/* Constellation Celestial Visual Banner */}
           <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-purple-950">
             <img
@@ -342,7 +342,7 @@ export default function GamesPage() {
 
       {/* GAME 2: SENSORY SOUND HARMONIZER */}
       {activeTab === 'sounds' && (
-        <div className="card overflow-hidden border-2 border-emerald-300/70 bg-white shadow-lg rounded-3xl">
+        <div className="card overflow-hidden border-2 border-emerald-300/70 bg-card shadow-lg rounded-3xl">
           {/* Audio Chimes / Meditation Visual Banner */}
           <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-emerald-950">
             <img

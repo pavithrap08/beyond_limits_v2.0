@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment and secrets
+.env
+.env.*
+*.env
+*.env.local
+backend/.env
+
+# Backend
+target/
+backend/target/
+uploads/

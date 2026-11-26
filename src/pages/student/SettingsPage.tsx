@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAccessibility } from '../../hooks/useAccessibility';
 import { useProgress } from '../../hooks/useProgress';
+import CompactThemeSelector from '../../components/CompactThemeSelector';
 
 export default function SettingsPage() {
   const { settings, updateSettings, resetSettings } = useAccessibility();
@@ -62,6 +63,20 @@ export default function SettingsPage() {
             ))}
           </div>
         </fieldset>
+      </section>
+
+      {/* Theme Mode */}
+      <section className="card" aria-labelledby="theme-mode-heading">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="text-xl leading-none mt-0.5">🎨</span>
+            <div>
+              <h2 id="theme-mode-heading" className="font-semibold text-text">Color Theme</h2>
+              <p className="text-sm text-text-light">Select your preferred learning aesthetic.</p>
+            </div>
+          </div>
+          <CompactThemeSelector />
+        </div>
       </section>
 
       {/* Visual Preferences */}

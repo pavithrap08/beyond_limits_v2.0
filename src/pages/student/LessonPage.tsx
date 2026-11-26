@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Sparkles,
   Video,
+  Bot,
 } from 'lucide-react';
 import { lessons, courses } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
@@ -214,16 +215,27 @@ export default function LessonPage() {
             </div>
           </div>
 
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setShowNav(!showNav)}
-            aria-expanded={showNav}
-            aria-controls="section-nav"
-            aria-label="Toggle section navigation"
-          >
-            <ListOrdered className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Sections</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/student/ai-tutor/${lesson.id}`}
+              className="btn btn-sm bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-bold flex items-center gap-1.5"
+              title="Open AI Tutor with this lesson's context"
+            >
+              <Bot className="w-4 h-4 text-purple-700" />
+              <span className="hidden sm:inline">Ask AI Tutor</span>
+            </Link>
+
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowNav(!showNav)}
+              aria-expanded={showNav}
+              aria-controls="section-nav"
+              aria-label="Toggle section navigation"
+            >
+              <ListOrdered className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Sections</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -308,7 +320,7 @@ export default function LessonPage() {
 
           {/* Video Lesson Key Insights & Progress Actions (for non-interactive lessons) */}
           {lesson.id !== 'sci-1' && (
-            <div className="card p-6 border-purple-200 bg-white space-y-4 shadow-sm">
+            <div className="card p-6 border-purple-200/80 bg-card space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500" />

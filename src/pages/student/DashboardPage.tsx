@@ -31,6 +31,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
 import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
 import { courses, lessons, defaultUser } from '../../data/mockData';
+import CompactThemeSelector from '../../components/CompactThemeSelector';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   Calculator,
@@ -208,7 +209,7 @@ export default function DashboardPage() {
       {/* 2. LEARNER WELCOME & QUICK METRICS                           */}
       {/* ============================================================ */}
       <section aria-labelledby="welcome-heading">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h1 id="welcome-heading" className="text-2xl sm:text-3xl font-extrabold text-text">
@@ -225,13 +226,17 @@ export default function DashboardPage() {
               Here is your personal space for lessons, creative art, and educational games.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="badge badge-teal px-3 py-1.5 text-xs font-semibold shadow-xs">
-              🔥 {progress.streakDays}-Day Learning Streak
-            </span>
-            <span className="badge badge-lavender px-3 py-1.5 text-xs font-semibold shadow-xs">
-              ⭐ {user?.totalPoints ?? 350} Learning Points
-            </span>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="badge badge-teal px-3 py-1.5 text-xs font-semibold shadow-xs">
+                🔥 {progress.streakDays}-Day Learning Streak
+              </span>
+              <span className="badge badge-lavender px-3 py-1.5 text-xs font-semibold shadow-xs">
+                ⭐ {user?.totalPoints ?? 350} Learning Points
+              </span>
+            </div>
+            {/* Cute, Compact Theme Selector Toolbar */}
+            <CompactThemeSelector />
           </div>
         </div>
       </section>
@@ -838,7 +843,7 @@ export default function DashboardPage() {
 
         {/* Continue Learning Spotlight Card */}
         {continueLesson && (
-          <div className="card card-sparkle border-purple-200 bg-white p-6 shadow-md shadow-purple-500/5">
+          <div className="card card-sparkle border-purple-200 bg-card p-6 shadow-md shadow-purple-500/5">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2">

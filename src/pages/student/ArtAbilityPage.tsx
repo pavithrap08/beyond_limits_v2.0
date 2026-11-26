@@ -13,7 +13,6 @@ import {
   ShoppingBag,
   Upload,
   Clock,
-  Package,
 } from 'lucide-react';
 import ArtMarketplaceView from '../../components/art/ArtMarketplaceView';
 import CreatorUploadView from '../../components/art/CreatorUploadView';
@@ -437,7 +436,7 @@ export default function ArtAbilityPage() {
                 </div>
 
                 {/* Canvas Surface */}
-                <div className="relative border-2 border-purple-200 rounded-2xl overflow-hidden shadow-inner bg-white">
+                <div className="relative border-2 border-purple-200 rounded-2xl overflow-hidden shadow-inner bg-white art-drawing-surface">
                   <canvas
                     ref={canvasRef}
                     width={700}

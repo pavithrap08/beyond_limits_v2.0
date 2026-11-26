@@ -9,10 +9,6 @@ import {
   Sparkles,
   Edit3,
   Trash2,
-  Tag,
-  DollarSign,
-  ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import type { ArtSubmission, ArtSubmissionStatus } from '../../types';
@@ -28,8 +24,8 @@ export const STATUS_CONFIG: Record<
 > = {
   PENDING_REVIEW: {
     label: 'Pending Review',
-    color: 'text-amber-700 dark:text-amber-400',
-    bg: 'bg-amber-100 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/50',
+    color: 'text-amber-950 font-black dark:text-amber-200',
+    bg: 'bg-amber-300/80 border-2 border-amber-500 dark:bg-amber-950/80 dark:border-amber-400',
     icon: Clock,
     step: 1,
     desc: 'Submitted and waiting for administrator verification queue.',
@@ -175,7 +171,7 @@ export default function CreatorSubmissionsList({
           return (
             <div
               key={item.id}
-              className="card p-5 border border-border hover:shadow-md transition-shadow bg-white space-y-4"
+              className="card p-5 border border-border hover:shadow-md transition-shadow bg-card space-y-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 {/* Thumbnail & Title */}

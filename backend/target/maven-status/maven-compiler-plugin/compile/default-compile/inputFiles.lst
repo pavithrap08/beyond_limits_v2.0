@@ -1,7 +1,10 @@
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\BeyondLimitsApplication.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\config\CorsConfig.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\config\DataInitializer.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\config\GeminiConfig.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\AdminController.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\AiStatusController.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\AiTutorController.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\ArtSubmissionController.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\AuthController.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\CourseController.java
@@ -12,6 +15,10 @@ C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondli
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\controller\SettingsController.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\AdaptiveProfileDto.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\AdaptiveRecommendationDto.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ai\QuizQuestionDto.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ai\TutorChatRequest.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ai\TutorChatResponse.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ai\TutorMessageDto.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ArtAdminReviewRequest.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ArtSubmissionDto.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\dto\ArtSubmissionRequest.java
@@ -54,9 +61,12 @@ C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondli
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\adaptive\AdaptiveLearningEngine.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\adaptive\MlAdaptiveEngineAdapter.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\adaptive\RuleBasedAdaptiveEngine.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\AiTutorService.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\ArtSubmissionService.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\AuthService.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\CourseService.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\llm\GeminiLlmService.java
+C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\llm\LlmProvider.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\ProgressService.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\QuizService.java
 C:\Users\pavit\OneDrive\Desktop\beyond-limits\backend\src\main\java\com\beyondlimits\service\RecommendationService.java

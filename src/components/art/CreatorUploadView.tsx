@@ -5,14 +5,10 @@ import {
   CheckCircle2,
   Sparkles,
   Info,
-  DollarSign,
-  Palette,
   Image as ImageIcon,
-  ArrowRight,
-  RotateCcw,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
-import type { ArtSubmission, ArtSubmissionPayload } from '../../types';
+import type { ArtSubmission, ArtSubmissionPayload, ArtCategory } from '../../types';
 
 interface CreatorUploadViewProps {
   initialArtworkImage?: string | null;
@@ -164,21 +160,27 @@ export default function CreatorUploadView({
         </p>
       </div>
 
-      {/* Admin Verification Notice */}
-      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs space-y-1.5">
-        <p className="font-bold flex items-center gap-1.5 text-sm">
-          <Info className="w-4 h-4 text-amber-600 shrink-0" />
-          Transparent Pricing & Verification Guidelines
-        </p>
-        <p className="leading-relaxed">
-          • <strong>Suggested Price Cap:</strong> You may suggest a price up to <strong>₹5,000</strong>.
-        </p>
-        <p className="leading-relaxed">
-          • <strong>Admin Verification:</strong> All submissions undergo quality and standard review. The administrator sets the final selling price (never exceeding ₹5,000) before publishing to the marketplace.
-        </p>
-        <p className="leading-relaxed">
-          • Submissions cannot be sold directly without admin review and approval.
-        </p>
+      {/* Admin Verification Notice - Accessible High Contrast */}
+      <div className="p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border-2 border-purple-300 dark:border-purple-600 text-text text-xs space-y-2 shadow-xs">
+        <div className="flex items-center gap-2">
+          <span className="w-7 h-7 rounded-xl bg-purple-200 dark:bg-purple-800 text-purple-900 dark:text-purple-100 flex items-center justify-center shrink-0">
+            <Info className="w-4 h-4" />
+          </span>
+          <p className="font-extrabold text-sm text-text">
+            Transparent Pricing & Verification Guidelines
+          </p>
+        </div>
+        <div className="space-y-1.5 pl-9 text-text-light">
+          <p className="leading-relaxed">
+            • <strong className="text-text font-bold">Suggested Price Cap:</strong> You may suggest a price up to <strong className="text-purple-700 dark:text-purple-300 font-black">₹5,000</strong>.
+          </p>
+          <p className="leading-relaxed">
+            • <strong className="text-text font-bold">Admin Verification:</strong> All submissions undergo quality and standard review. The administrator sets the final selling price (never exceeding ₹5,000) before publishing to the marketplace.
+          </p>
+          <p className="leading-relaxed">
+            • <strong className="text-text font-bold">Safe & Fair:</strong> Submissions cannot be sold directly without admin review and approval.
+          </p>
+        </div>
       </div>
 
       {editingSubmission?.adminFeedback && (
@@ -219,7 +221,7 @@ export default function CreatorUploadView({
             placeholder="e.g. Handcrafted Ceramic Lotus Mug or Starry Canvas Painting"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full p-3 rounded-xl border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full p-3 rounded-xl border border-border bg-card text-text text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
         </div>
 
@@ -231,8 +233,8 @@ export default function CreatorUploadView({
           <select
             id="art-category"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full p-3 rounded-xl border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            onChange={(e) => setCategory(e.target.value as ArtCategory)}
+            className="w-full p-3 rounded-xl border border-border bg-card text-text text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
           >
             {CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
@@ -328,7 +330,7 @@ export default function CreatorUploadView({
               placeholder="e.g. 450"
               value={suggestedPrice}
               onChange={(e) => setSuggestedPrice(e.target.value)}
-              className="w-full pl-8 pr-4 py-3 rounded-xl border border-border bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full pl-8 pr-4 py-3 rounded-xl border border-border bg-card text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
           <span className="text-[11px] text-text-light mt-1 block">
@@ -348,7 +350,7 @@ export default function CreatorUploadView({
             placeholder="Describe your creation: how it was made, its inspiration, aesthetic qualities, or special craftsmanship techniques..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full p-3 rounded-xl border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full p-3 rounded-xl border border-border bg-card text-text text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
         </div>
 
@@ -364,7 +366,7 @@ export default function CreatorUploadView({
               placeholder="e.g. Terracotta clay, non-toxic acrylic, soy wax"
               value={materialsUsed}
               onChange={(e) => setMaterialsUsed(e.target.value)}
-              className="w-full p-3 rounded-xl border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full p-3 rounded-xl border border-border bg-card text-text text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
 
@@ -378,7 +380,7 @@ export default function CreatorUploadView({
               placeholder="e.g. 15cm x 10cm, weight 250g"
               value={dimensions}
               onChange={(e) => setDimensions(e.target.value)}
-              className="w-full p-3 rounded-xl border border-border bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full p-3 rounded-xl border border-border bg-card text-text text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
         </div>

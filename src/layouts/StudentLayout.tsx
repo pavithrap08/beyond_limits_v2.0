@@ -16,6 +16,7 @@ import {
   Gamepad2,
   Mic,
   Briefcase,
+  Bot,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import VoiceCommandAssistant from '../components/VoiceCommandAssistant';
@@ -25,6 +26,7 @@ import { VoiceNavigationProvider } from '../context/VoiceNavigationContext';
 const sidebarLinks = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/learn', label: 'My Lessons', icon: BookOpen },
+  { to: '/student/ai-tutor', label: 'AI Tutor', icon: Bot },
   { to: '/student/art', label: 'Art Studio', icon: Palette },
   { to: '/student/games', label: 'Sensory Games', icon: Gamepad2 },
   { to: '/student/opportunities', label: 'Govt Schemes & Jobs', icon: Briefcase },
@@ -227,10 +229,10 @@ export default function StudentLayout() {
 
             {/* Quick voice hint for accessibility */}
             <div className="hidden sm:flex items-center gap-2">
-              <span className="text-[11px] text-text-light flex items-center gap-1.5 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">
-                <Mic className="w-3.5 h-3.5 text-teal" />
-                <span className="font-semibold text-text">Voice Active (Alt+V):</span>
-                <span>Say &ldquo;Continue Learning&rdquo;, &ldquo;Read Section&rdquo;, or &ldquo;Where am I&rdquo;</span>
+              <span className="text-xs text-purple-950 font-medium flex items-center gap-1.5 bg-purple-100/90 px-3 py-1 rounded-full border border-purple-300 shadow-2xs">
+                <Mic className="w-3.5 h-3.5 text-purple-800" />
+                <span className="font-bold text-purple-950">Voice Active (Alt+V):</span>
+                <span className="text-purple-900">Say &ldquo;Continue Learning&rdquo;, &ldquo;Read Section&rdquo;, or &ldquo;Where am I&rdquo;</span>
               </span>
             </div>
           </div>

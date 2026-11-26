@@ -166,7 +166,10 @@ export interface AdaptiveProfile {
 
 // ---- Accessibility Settings ----
 
+export type AppTheme = 'morning-sun' | 'dreamy-night' | 'monochrome-mind';
+
 export interface AccessibilitySettings {
+  theme?: AppTheme;
   textSize: 'default' | 'large' | 'extra-large';
   highContrast: boolean;
   reducedMotion: boolean;
@@ -256,4 +259,49 @@ export interface ArtStats {
   listedForSale: number;
   sold: number;
 }
+
+// ---- AI Tutor Types ----
+
+export type LearningMode = 'BEGINNER' | 'EASY' | 'INTERMEDIATE' | 'ADVANCED';
+
+export type TutorAction =
+  | 'SIMPLIFY'
+  | 'EXAMPLE'
+  | 'STEP_BY_STEP'
+  | 'SUMMARIZE'
+  | 'QUIZ'
+  | 'HINT';
+
+export interface TutorQuizQuestion {
+  question: string;
+  options: string[];
+  correctOptionIndex: number;
+  explanation: string;
+}
+
+export interface TutorMessage {
+  id: string;
+  role: 'user' | 'model';
+  content: string;
+  timestamp: string;
+  isQuiz?: boolean;
+  quizQuestions?: TutorQuizQuestion[];
+  isError?: boolean;
+}
+
+export interface TutorChatRequest {
+  userMessage: string;
+  conversationHistory: { role: string; content: string }[];
+  learningMode: LearningMode;
+  lessonTitle?: string;
+  lessonContent?: string;
+  actionType?: TutorAction;
+}
+
+export interface TutorChatResponse {
+  aiMessage: string;
+  isQuiz: boolean;
+  quizQuestions?: TutorQuizQuestion[];
+}
+
 
