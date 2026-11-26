@@ -2,9 +2,27 @@ const API_BASE_URL = 'http://localhost:8080/api';
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {}),
+  
+  // Extract token & user context from localStorage if available
+  const token = localStorage.getItem('bl_token');
+  const userStr = localStorage.getItem('bl_user');
+  let userId = '';
+  let userRole = '';
+  try {
+    if (userStr) {
+      const u = JSON.parse(userStr);
+      if (u.id) userId = String(u.id);
+      if (u.role) userRole = u.role;
+    }
+  } catch {}
+
+  const isFormData = options.body instanceof FormData;
+  const headers: Record<string, string> = {
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(userId ? { 'X-User-Id': userId } : {}),
+    ...(userRole ? { 'X-User-Role': userRole } : {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
 
   const response = await fetch(url, {
@@ -102,6 +120,12 @@ export const api = {
   // Admin endpoints
   adminGetAllUsers: () => request<any[]>('/admin/users'),
 
+  adminVerifyUser: (userId: number, status: string = 'VERIFIED') =>
+    request<any>(`/admin/users/${userId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
   adminGetStats: () => request<any>('/admin/stats'),
 
   adminGetStudentProgress: (userId: number) =>
@@ -109,4 +133,85 @@ export const api = {
 
   adminGetStudentQuizAttempts: (userId: number) =>
     request<any[]>(`/admin/users/${userId}/quiz-attempts`),
+
+  // ArtAbility Creator & Marketplace endpoints
+  submitArtwork: (data: {
+    title: string;
+    description: string;
+    category: string;
+    imageUrls: string;
+    materialsUsed?: string;
+    dimensions?: string;
+    suggestedPrice: number;
+  }) =>
+    request<any>('/art/submissions', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getMyArtSubmissions: () => request<any[]>('/art/submissions/my'),
+
+  getArtSubmissionById: (id: number) => request<any>(`/art/submissions/${id}`),
+
+  updateArtSubmission: (
+    id: number,
+    data: {
+      title: string;
+      description: string;
+      category: string;
+      imageUrls: string;
+      materialsUsed?: string;
+      dimensions?: string;
+      suggestedPrice: number;
+    }
+  ) =>
+    request<any>(`/art/submissions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  deleteArtSubmission: (id: number) =>
+    request<any>(`/art/submissions/${id}`, {
+      method: 'DELETE',
+    }),
+
+  uploadArtImage: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request<{ url: string; filename: string; size: number }>('/art/upload-image', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  getMarketplaceListings: (params?: { category?: string; search?: string; includeSold?: boolean }) => {
+    const query = new URLSearchParams();
+    if (params?.category && params.category !== 'ALL') query.set('category', params.category);
+    if (params?.search) query.set('search', params.search);
+    if (params?.includeSold) query.set('includeSold', 'true');
+    const qs = query.toString();
+    return request<any[]>(`/art/marketplace${qs ? `?${qs}` : ''}`);
+  },
+
+  adminGetArtSubmissions: (status?: string) => {
+    const query = new URLSearchParams();
+    if (status && status !== 'ALL') query.set('status', status);
+    const qs = query.toString();
+    return request<any[]>(`/admin/art-submissions${qs ? `?${qs}` : ''}`);
+  },
+
+  adminGetArtStats: () => request<any>('/admin/art-submissions/stats'),
+
+  adminReviewArtSubmission: (
+    id: number,
+    data: {
+      action: string;
+      approvedPrice?: number;
+      adminFeedback?: string;
+    }
+  ) =>
+    request<any>(`/admin/art-submissions/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };

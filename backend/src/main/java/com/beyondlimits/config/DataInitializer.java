@@ -21,6 +21,7 @@ public class DataInitializer implements CommandLineRunner {
     private final AccessibilitySettingsRepository settingsRepository;
     private final UserAchievementRepository userAchievementRepository;
     private final LessonProgressRepository lessonProgressRepository;
+    private final ArtSubmissionRepository artSubmissionRepository;
 
     public DataInitializer(CourseRepository courseRepository,
                            LessonRepository lessonRepository,
@@ -31,7 +32,8 @@ public class DataInitializer implements CommandLineRunner {
                            UserRepository userRepository,
                            AccessibilitySettingsRepository settingsRepository,
                            UserAchievementRepository userAchievementRepository,
-                           LessonProgressRepository lessonProgressRepository) {
+                           LessonProgressRepository lessonProgressRepository,
+                           ArtSubmissionRepository artSubmissionRepository) {
         this.courseRepository = courseRepository;
         this.lessonRepository = lessonRepository;
         this.sectionRepository = sectionRepository;
@@ -42,6 +44,7 @@ public class DataInitializer implements CommandLineRunner {
         this.settingsRepository = settingsRepository;
         this.userAchievementRepository = userAchievementRepository;
         this.lessonProgressRepository = lessonProgressRepository;
+        this.artSubmissionRepository = artSubmissionRepository;
     }
 
     @Override
@@ -52,6 +55,7 @@ public class DataInitializer implements CommandLineRunner {
         if (courseRepository.count() == 0) {
             seedCoursesAndLessons();
         }
+        seedArtSubmissions();
     }
 
     private void seedAchievements() {
@@ -69,14 +73,25 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedDefaultUser() {
-        // Ensure student user exists with updated password
+        // Ensure student user exists with updated profile & verified status
         if (!userRepository.existsByEmail("alex.rivera@example.com")) {
             User user = new User("alex.rivera@example.com", "beyondlimit2026", "Alex Rivera", "Alex Rivera", "student");
+            user.setPhone("+91 98765 43210");
+            user.setAge(16);
+            user.setHighestEducation("SECONDARY_6_12");
+            user.setDisabilityCategory("BLIND");
+            user.setGovtId("DL-08-UDID-2024-9841");
+            user.setInstitution("Delhi Inclusive Senior Secondary School");
+            user.setVerificationStatus("VERIFIED");
             user.setStreakDays(5);
             user.setTotalPoints(350);
             user = userRepository.save(user);
 
             AccessibilitySettings settings = new AccessibilitySettings(user.getId());
+            settings.setHighContrast(true);
+            settings.setTextSize("large");
+            settings.setScreenReaderOptimized(true);
+            settings.setAutoReadAloud(true);
             settingsRepository.save(settings);
 
             userAchievementRepository.save(new UserAchievement(user.getId(), "first-step"));
@@ -89,13 +104,27 @@ public class DataInitializer implements CommandLineRunner {
         } else {
             userRepository.findByEmail("alex.rivera@example.com").ifPresent(u -> {
                 u.setPassword("beyondlimit2026");
+                if (u.getPhone() == null) u.setPhone("+91 98765 43210");
+                if (u.getAge() == null) u.setAge(16);
+                if (u.getHighestEducation() == null) u.setHighestEducation("SECONDARY_6_12");
+                if (u.getDisabilityCategory() == null) u.setDisabilityCategory("BLIND");
+                if (u.getGovtId() == null) u.setGovtId("DL-08-UDID-2024-9841");
+                if (u.getInstitution() == null) u.setInstitution("Delhi Inclusive Senior Secondary School");
+                u.setVerificationStatus("VERIFIED");
                 userRepository.save(u);
             });
         }
 
-        // Ensure admin user exists with updated password
+        // Ensure admin user exists with updated password & verified status
         if (!userRepository.existsByEmail("admin@beyondlimits.com")) {
             User admin = new User("admin@beyondlimits.com", "beyondlimit2026", "Admin User", "Admin User", "admin");
+            admin.setPhone("+91 98000 11223");
+            admin.setAge(35);
+            admin.setHighestEducation("POSTGRADUATE_PG");
+            admin.setDisabilityCategory("GENERAL");
+            admin.setGovtId("ADMIN-GOV-AUTH-01");
+            admin.setInstitution("Beyond Limits Central Administration");
+            admin.setVerificationStatus("VERIFIED");
             admin.setStreakDays(0);
             admin.setTotalPoints(0);
             admin = userRepository.save(admin);
@@ -105,8 +134,47 @@ public class DataInitializer implements CommandLineRunner {
         } else {
             userRepository.findByEmail("admin@beyondlimits.com").ifPresent(u -> {
                 u.setPassword("beyondlimit2026");
+                if (u.getPhone() == null) u.setPhone("+91 98000 11223");
+                if (u.getAge() == null) u.setAge(35);
+                if (u.getHighestEducation() == null) u.setHighestEducation("POSTGRADUATE_PG");
+                if (u.getDisabilityCategory() == null) u.setDisabilityCategory("GENERAL");
+                if (u.getGovtId() == null) u.setGovtId("ADMIN-GOV-AUTH-01");
+                if (u.getInstitution() == null) u.setInstitution("Beyond Limits Central Administration");
+                u.setVerificationStatus("VERIFIED");
                 userRepository.save(u);
             });
+        }
+
+        // Seed sample pending student 1 (Primary / Autism / Has UDID)
+        if (!userRepository.existsByEmail("aarav.mehta@example.com")) {
+            User p1 = new User("aarav.mehta@example.com", "beyondlimit2026", "Aarav Mehta", "Aarav Mehta", "student");
+            p1.setPhone("+91 97112 33445");
+            p1.setAge(9);
+            p1.setHighestEducation("PRIMARY_1_5");
+            p1.setDisabilityCategory("NEURODIVERGENT");
+            p1.setGovtId("MH-12-UDID-2025-4421");
+            p1.setInstitution("Sunrise Primary Inclusive School, Pune");
+            p1.setVerificationStatus("PENDING_VERIFICATION");
+            p1.setStreakDays(1);
+            p1.setTotalPoints(50);
+            userRepository.save(p1);
+            settingsRepository.save(new AccessibilitySettings(p1.getId()));
+        }
+
+        // Seed sample pending student 2 (Undergraduate / Deaf / No Govt ID optional)
+        if (!userRepository.existsByEmail("sneha.reddy@example.com")) {
+            User p2 = new User("sneha.reddy@example.com", "beyondlimit2026", "Sneha Reddy", "Sneha Reddy", "student");
+            p2.setPhone("+91 98450 67890");
+            p2.setAge(20);
+            p2.setHighestEducation("UNDERGRADUATE_UG");
+            p2.setDisabilityCategory("DEAF_HARD_OF_HEARING");
+            p2.setGovtId(null); // Demonstrates optional Govt ID
+            p2.setInstitution("National Institute of Technology, Warangal");
+            p2.setVerificationStatus("PENDING_VERIFICATION");
+            p2.setStreakDays(1);
+            p2.setTotalPoints(50);
+            userRepository.save(p2);
+            settingsRepository.save(new AccessibilitySettings(p2.getId()));
         }
     }
 
@@ -237,5 +305,93 @@ public class DataInitializer implements CommandLineRunner {
 
         Lesson lifeLesson1 = new Lesson("lesson-life-1", lifeSkills, "Setting SMART Goals", 12, 0);
         lessonRepository.save(lifeLesson1);
+    }
+
+    private void seedArtSubmissions() {
+        if (artSubmissionRepository.count() > 0) return;
+
+        User student = userRepository.findByEmail("alex.rivera@example.com").orElse(null);
+        if (student == null) return;
+
+        // 1. Blue Pottery Vase - Listed for Sale
+        ArtSubmission pottery = new ArtSubmission(
+                student.getId(),
+                student.getName(),
+                "Handcrafted Indigo Ceramic Terracotta Vase",
+                "Authentic handcrafted blue and white floral ceramic vase, sculpted on a kick-wheel with low-temperature glaze and traditional artisanal firing techniques.",
+                "POTTERY_CLAY",
+                "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80",
+                850.0
+        );
+        pottery.setApprovedPrice(850.0);
+        pottery.setStatus("LISTED_FOR_SALE");
+        pottery.setMaterialsUsed("Natural terracotta clay, cobalt mineral glaze");
+        pottery.setDimensions("22cm height x 12cm diameter, 650g");
+        pottery.setAdminFeedback("Exquisite craftsmanship and firing consistency. Verified for public ArtAbility marketplace listing.");
+        pottery.setListedAt(java.time.LocalDateTime.now().minusDays(2));
+
+        // 2. Aromatherapy Candle - Listed for Sale
+        ArtSubmission candle = new ArtSubmission(
+                student.getId(),
+                student.getName(),
+                "Botanical Lavender & Rosemary Soy Candle",
+                "Calming hand-poured soy wax candle infused with organic lavender and wild rosemary essential oils. Designed for sensory relaxation and focused study environments.",
+                "CANDLES",
+                "https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=800&q=80",
+                450.0
+        );
+        candle.setApprovedPrice(420.0);
+        candle.setStatus("LISTED_FOR_SALE");
+        candle.setMaterialsUsed("100% natural soy wax, cotton wick, botanical oils");
+        candle.setDimensions("8cm x 7cm jar, 200g, 40hr burn time");
+        candle.setAdminFeedback("Adjusted suggested price to ₹420 to align with artisan pricing guidelines.");
+        candle.setListedAt(java.time.LocalDateTime.now().minusDays(1));
+
+        // 3. Digital Abstract Nebula Canvas - Approved
+        ArtSubmission artwork = new ArtSubmission(
+                student.getId(),
+                student.getName(),
+                "Cosmic Nebula Sensory Harmony Canvas",
+                "Digital artistic study exploring calming purple hues and deep indigo celestial gradients to relieve visual strain and promote neurodiverse focus.",
+                "DRAWINGS_PAINTINGS",
+                "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80",
+                1200.0
+        );
+        artwork.setApprovedPrice(1150.0);
+        artwork.setStatus("APPROVED");
+        artwork.setMaterialsUsed("Digital high-res print on archival museum-grade canvas");
+        artwork.setDimensions("30cm x 40cm mounted frame");
+        artwork.setAdminFeedback("Quality standards approved. Ready for marketplace release whenever you choose.");
+
+        // 4. Macramé Wall Hanging - Pending Review
+        ArtSubmission craft = new ArtSubmission(
+                student.getId(),
+                student.getName(),
+                "Bohemian Handwoven Macramé Wall Tapestry",
+                "Intricately knotted natural unbleached cotton cord wall decor mounted on a polished driftwood dowel. Handmade with love and tactile precision.",
+                "CRAFTS_DECORATIVE",
+                "https://images.unsplash.com/photo-1584589167171-541ce45ff1ee?auto=format&fit=crop&w=800&q=80",
+                750.0
+        );
+        craft.setStatus("PENDING_REVIEW");
+        craft.setMaterialsUsed("Natural cotton cord, smoothed driftwood branch");
+        craft.setDimensions("45cm width x 60cm length");
+
+        // 5. Terracotta Beaded Necklace - Changes Requested
+        ArtSubmission jewellery = new ArtSubmission(
+                student.getId(),
+                student.getName(),
+                "Handmade Earth-Tone Terracotta Beaded Necklace",
+                "Sun-dried and kiln-hardened terracotta beads hand-painted with earthy acrylic pigments and strung on adjustable jute cord.",
+                "JEWELLERY",
+                "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80",
+                380.0
+        );
+        jewellery.setStatus("CHANGES_REQUESTED");
+        jewellery.setMaterialsUsed("Clay beads, natural jute cord, wooden clasp");
+        jewellery.setDimensions("Adjustable length (40cm - 60cm)");
+        jewellery.setAdminFeedback("Beautiful concept! Please upload a clearer close-up photograph of the wooden clasp mechanism and confirm cord tensile strength.");
+
+        artSubmissionRepository.saveAll(List.of(pottery, candle, artwork, craft, jewellery));
     }
 }

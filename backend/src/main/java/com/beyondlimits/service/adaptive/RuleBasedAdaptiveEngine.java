@@ -77,18 +77,25 @@ public class RuleBasedAdaptiveEngine implements AdaptiveLearningEngine {
             overallMastery = (int) Math.round(avgScore);
         }
 
-        // 2. Adjust Suggested Difficulty based on demonstrated mastery and volume
+        // 2. Adjust Suggested Difficulty based on demonstrated mastery and age/education
         String suggestedDifficulty;
         String difficultyRationale;
+        int age = user != null && user.getAge() != null ? user.getAge() : 16;
+        String edu = user != null && user.getHighestEducation() != null ? user.getHighestEducation() : "SECONDARY_6_12";
+        String eduLabel = edu.contains("PRIMARY") ? "Classes 1–5" :
+                         edu.contains("SECONDARY") ? "Classes 6–12" :
+                         edu.contains("UNDERGRADUATE") ? "UG College" :
+                         edu.contains("POSTGRADUATE") ? "Postgraduate" : "Lifelong";
+
         if (overallMastery >= 85 && completedLessonIds.size() >= 2) {
             suggestedDifficulty = "advanced";
-            difficultyRationale = "High quiz accuracy (" + overallMastery + "%) across completed lessons shows mastery of core concepts. Advanced pacing is suggested.";
+            difficultyRationale = "High quiz accuracy (" + overallMastery + "%) across completed lessons. Advanced pacing calibrated for " + eduLabel + " (Age " + age + ").";
         } else if (overallMastery >= 65) {
             suggestedDifficulty = "intermediate";
-            difficultyRationale = "Steady progress with " + overallMastery + "% average accuracy. Standard progression with checkpoint reviews.";
+            difficultyRationale = "Steady progress with " + overallMastery + "% average accuracy. Standard progression calibrated for " + eduLabel + " (Age " + age + ").";
         } else {
             suggestedDifficulty = "beginner";
-            difficultyRationale = "Foundational concepts are being solidified. Step-by-step beginner pacing with bite-sized review is suggested.";
+            difficultyRationale = "Foundational concepts are being solidified. Step-by-step beginner pacing for " + eduLabel + " (Age " + age + ").";
         }
 
         // 3. Identify Topics Needing Practice by analyzing incorrect quiz questions

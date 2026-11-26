@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ExternalLink,
@@ -447,6 +447,17 @@ export default function OpportunitiesPage() {
   // Modal detail view for "How to Apply"
   const [activeModalOpp, setActiveModalOpp] = useState<Opportunity | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Listen to voice navigation category filters
+  useEffect(() => {
+    const handleVoiceFilter = (e: any) => {
+      if (e.detail?.category) {
+        setActiveCategory(e.detail.category);
+      }
+    };
+    window.addEventListener('bl-voice-filter-opportunity', handleVoiceFilter);
+    return () => window.removeEventListener('bl-voice-filter-opportunity', handleVoiceFilter);
+  }, []);
 
   // Toggle bookmark
   const toggleSave = (id: string) => {

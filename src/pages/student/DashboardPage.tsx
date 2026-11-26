@@ -22,10 +22,14 @@ import {
   Mic,
   AudioWaveform,
   Briefcase,
+  GraduationCap,
+  ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { useProgress } from '../../hooks/useProgress';
 import { useAuth } from '../../hooks/useAuth';
 import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
+import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
 import { courses, lessons, defaultUser } from '../../data/mockData';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
@@ -79,6 +83,9 @@ export default function DashboardPage() {
 
   // Quote State
   const [quoteIndex, setQuoteIndex] = useState(0);
+
+  // Age & Education Recommendations
+  const { age, tierLabel, rationale, recommendedCourses } = useAgeEducationRecommendations();
 
   // Neurodiversity Progress Metric Tab State
   const [activeMetricTab, setActiveMetricTab] = useState<'rhythm' | 'galaxy' | 'wins'>('rhythm');
@@ -161,15 +168,60 @@ export default function DashboardPage() {
       </section>
 
       {/* ============================================================ */}
+      {/* 1.5. VERIFICATION STATUS BANNER (IF PENDING)                 */}
+      {/* ============================================================ */}
+      {user?.verificationStatus === 'PENDING_VERIFICATION' && (
+        <section
+          aria-label="Account Verification Status"
+          className="p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-400 text-text flex items-start gap-4 shadow-sm animate-fade-in"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 flex items-center justify-center flex-shrink-0 shadow-inner">
+            <AlertTriangle className="w-6 h-6 animate-pulse text-amber-600" />
+          </div>
+          <div className="space-y-1.5 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-extrabold text-amber-950 dark:text-amber-200">
+                Institutional Credential Verification in Progress
+              </h2>
+              <span className="badge badge-amber text-[10px] font-black px-2.5 py-0.5">
+                Admin Review Queued
+              </span>
+            </div>
+            <p className="text-xs text-text-light leading-relaxed">
+              Welcome, <strong>{user.name}</strong>! Your account has been registered with classification{' '}
+              <strong className="text-purple-700 dark:text-purple-300">
+                {user.disabilityCategory === 'BLIND'
+                  ? 'Blind (Voice First)'
+                  : user.disabilityCategory === 'DEAF_HARD_OF_HEARING'
+                  ? 'Deaf (Captions & Visuals)'
+                  : user.disabilityCategory === 'NEURODIVERGENT'
+                  ? 'Neurodivergent'
+                  : user.disabilityCategory || 'Standard'}
+              </strong>
+              . While our administration verifies your profile, you have complete access to the recommended foundational courses and sensory games below.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* ============================================================ */}
       {/* 2. LEARNER WELCOME & QUICK METRICS                           */}
       {/* ============================================================ */}
       <section aria-labelledby="welcome-heading">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 id="welcome-heading" className="text-2xl sm:text-3xl font-extrabold text-text">
-              Welcome back, {defaultUser.name}! 👋
-            </h1>
-            <p className="text-text-light text-sm mt-1">
+            <div className="flex items-center gap-2 mb-1">
+              <h1 id="welcome-heading" className="text-2xl sm:text-3xl font-extrabold text-text">
+                Welcome back, {user?.name || defaultUser.name}! 👋
+              </h1>
+              {user?.verificationStatus === 'VERIFIED' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Verified Divyangjan</span>
+                </span>
+              )}
+            </div>
+            <p className="text-text-light text-sm">
               Here is your personal space for lessons, creative art, and educational games.
             </p>
           </div>
@@ -646,12 +698,12 @@ export default function DashboardPage() {
           {/* Bold, prominent Voice Commands list */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 pt-1">
             {[
-              { label: 'Continue Learning', icon: Play, phrase: 'continue learning', hint: 'Active lesson' },
-              { label: 'Sensory Games', icon: Gamepad2, phrase: 'games', hint: 'Play & unwind' },
-              { label: 'Art Studio', icon: Palette, phrase: 'art', hint: 'Creative canvas' },
-              { label: 'Govt Schemes & Jobs', icon: Briefcase, phrase: 'jobs', hint: '4% quota & grants' },
-              { label: 'Math Courses', icon: Calculator, phrase: 'math', hint: 'Algebra & logic' },
-              { label: 'Science', icon: FlaskConical, phrase: 'science', hint: 'Space & earth' },
+              { label: 'Learn Courses', icon: BookOpen, phrase: 'i wanna learn course today', hint: 'Interactive subject picker' },
+              { label: 'Math Lessons', icon: Calculator, phrase: 'i wanna learn math today', hint: 'Understanding Numbers' },
+              { label: 'Science World', icon: FlaskConical, phrase: 'i wanna learn science today', hint: 'Our Planet Earth' },
+              { label: 'Sensory Games', icon: Gamepad2, phrase: 'games', hint: 'Memory & Sound Chimes' },
+              { label: 'Govt Schemes', icon: Briefcase, phrase: 'jobs', hint: '4% quota & ADIP aids' },
+              { label: 'Continue Lesson', icon: Play, phrase: 'continue learning', hint: 'Resume active lesson' },
               { label: 'Where Am I?', icon: Compass, phrase: 'where am i', hint: 'Spoken orientation' },
             ].map((cmd) => {
               const CmdIcon = cmd.icon;
@@ -680,6 +732,89 @@ export default function DashboardPage() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* ============================================================ */}
+      {/* 2.8. AGE & EDUCATION RECOMMENDED COURSES SHELF               */}
+      {/* ============================================================ */}
+      <section aria-labelledby="recommended-heading" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-border pb-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="recommended-heading" className="text-xl font-bold text-text flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                Recommended for Your Age & Education
+              </h2>
+              <span className="badge badge-purple text-xs font-bold px-2.5 py-0.5">
+                Age {age} • {tierLabel}
+              </span>
+            </div>
+            <p className="text-xs text-text-light mt-1">
+              {rationale}
+            </p>
+          </div>
+          <Link
+            to="/student/learn"
+            className="text-xs font-bold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-1 sm:self-center"
+          >
+            <span>Browse Full Catalog</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {recommendedCourses.slice(0, 3).map((item) => {
+            const course = item.course;
+            return (
+              <div
+                key={course.id}
+                className="card border-2 border-border hover:border-purple-500 bg-card rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-xl group"
+              >
+                <div>
+                  <div className="relative h-44 w-full overflow-hidden bg-slate-900">
+                    <img
+                      src={course.imageUrl}
+                      alt={course.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                    <div className="absolute top-3 left-3">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 shadow-md">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{item.ageTag}</span>
+                      </span>
+                    </div>
+                    <div className="absolute bottom-3 left-3 right-3 text-white">
+                      <p className="text-xs text-amber-300 font-bold uppercase tracking-wider">{course.subject}</p>
+                      <h3 className="text-base font-black truncate">{course.title}</h3>
+                    </div>
+                  </div>
+
+                  <div className="p-4 sm:p-5 space-y-3">
+                    <p className="text-xs text-text-light leading-relaxed line-clamp-2">
+                      {course.description}
+                    </p>
+                    <div className="p-3 rounded-2xl bg-surface border border-border text-[11px] text-text-light space-y-0.5">
+                      <span className="font-bold text-purple-700 dark:text-purple-300 block">Learning Focus:</span>
+                      <span>{item.learningFocus}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 pt-0">
+                  <Link
+                    to="/student/learn"
+                    className="btn btn-primary w-full text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <span>Start Course</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 

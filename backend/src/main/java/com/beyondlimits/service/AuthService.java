@@ -55,12 +55,32 @@ public class AuthService {
         }
 
         User user = new User(email, request.getPassword(), request.getName().trim(), "Alex Rivera", request.getRole());
+        user.setPhone(request.getPhone());
+        user.setAge(request.getAge() != null ? request.getAge() : 16);
+        user.setHighestEducation(request.getHighestEducation() != null ? request.getHighestEducation() : "SECONDARY_6_12");
+        user.setDisabilityCategory(request.getDisabilityCategory() != null ? request.getDisabilityCategory() : "GENERAL");
+        user.setGovtId(request.getGovtId());
+        user.setInstitution(request.getInstitution());
+        user.setVerificationStatus("PENDING_VERIFICATION"); // New accounts require admin verification
         user.setStreakDays(1);
         user.setTotalPoints(50); // Welcome bonus
         user = userRepository.save(user);
 
-        // Save default accessibility settings
+        // Save default accessibility settings calibrated to their registered disability
         AccessibilitySettings settings = new AccessibilitySettings(user.getId());
+        String disability = user.getDisabilityCategory();
+        if ("BLIND".equalsIgnoreCase(disability) || "LOW_VISION".equalsIgnoreCase(disability)) {
+            settings.setHighContrast(true);
+            settings.setTextSize("large");
+            settings.setScreenReaderOptimized(true);
+            settings.setAutoReadAloud(true);
+        } else if ("NEURODIVERGENT".equalsIgnoreCase(disability)) {
+            settings.setDyslexiaFont(true);
+            settings.setTextSize("large");
+        } else if ("DEAF_HARD_OF_HEARING".equalsIgnoreCase(disability)) {
+            settings.setAutoReadAloud(false);
+            settings.setHighContrast(false);
+        }
         settings = settingsRepository.save(settings);
 
         // Grant initial welcome achievement

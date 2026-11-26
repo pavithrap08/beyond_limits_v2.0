@@ -37,6 +37,18 @@ public class AdminController {
         return ResponseEntity.ok(dtos);
     }
 
+    @PostMapping("/users/{userId}/verify")
+    public ResponseEntity<UserDto> verifyUser(
+            @PathVariable Long userId,
+            @RequestBody(required = false) Map<String, String> body) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        String status = (body != null && body.containsKey("status")) ? body.get("status") : "VERIFIED";
+        user.setVerificationStatus(status);
+        user = userRepository.save(user);
+        return ResponseEntity.ok(new UserDto(user));
+    }
+
     @GetMapping("/users/{userId}/progress")
     public ResponseEntity<List<LessonProgress>> getStudentProgress(@PathVariable Long userId) {
         List<LessonProgress> progress = lessonProgressRepository.findByUserId(userId);

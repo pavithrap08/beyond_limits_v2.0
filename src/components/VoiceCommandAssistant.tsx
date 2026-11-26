@@ -9,6 +9,7 @@ import {
   ArrowRight,
   AlertCircle,
   Command,
+  MessageSquare,
 } from 'lucide-react';
 import { useVoiceNavigation } from '../hooks/useVoiceNavigation';
 
@@ -18,13 +19,16 @@ export default function VoiceCommandAssistant() {
 
   const {
     isListening,
+    isSpeaking,
     transcript,
     feedback,
     error,
     isSupported,
+    dialogueState,
     startListening,
     stopListening,
     executeCommand,
+    resetDialogue,
     commandRules,
   } = useVoiceNavigation();
 
@@ -41,7 +45,7 @@ export default function VoiceCommandAssistant() {
 
   return (
     <>
-      {/* Floating Action Button (Always Accessible) */}
+      {/* Floating Action Button (Always Accessible in Student Space) */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 print:hidden">
         {/* Helper Tooltip pill when closed */}
         {!isOpen && (
@@ -64,9 +68,17 @@ export default function VoiceCommandAssistant() {
           className={`w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all duration-300 cursor-pointer relative ${
             isListening
               ? 'bg-gradient-to-tr from-purple-700 via-fuchsia-600 to-pink-500 text-white ring-4 ring-purple-300 scale-105'
+              : isSpeaking
+              ? 'bg-amber-600 text-white ring-4 ring-amber-200'
               : 'bg-purple-700 hover:bg-purple-800 text-white hover:scale-105'
           }`}
-          aria-label={isListening ? 'Listening for command. Click to stop' : 'Start voice navigation command'}
+          aria-label={
+            isListening
+              ? 'Listening for command. Click to stop'
+              : isSpeaking
+              ? 'Assistant speaking. Click to pause'
+              : 'Start voice navigation command'
+          }
           title="Voice Command Assistant"
         >
           {isListening ? (
@@ -74,6 +86,8 @@ export default function VoiceCommandAssistant() {
               <span className="absolute -inset-1 rounded-full bg-purple-500/30 animate-ping pointer-events-none" />
               <Mic className="w-7 h-7 text-white animate-pulse" />
             </>
+          ) : isSpeaking ? (
+            <Volume2 className="w-7 h-7 text-white animate-bounce" />
           ) : (
             <Mic className="w-6 h-6 text-white" />
           )}
@@ -100,10 +114,13 @@ export default function VoiceCommandAssistant() {
                 <Mic className="w-5 h-5 text-amber-300" />
               </div>
               <div>
-                <h3 id="voice-assistant-title" className="font-bold text-sm text-white">
-                  Voice Navigation
+                <h3 id="voice-assistant-title" className="font-bold text-sm text-white flex items-center gap-1.5">
+                  <span>Voice Navigation</span>
+                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/40 border border-purple-300/30">
+                    Conversational
+                  </span>
                 </h3>
-                <p className="text-[11px] text-purple-200">Say what you want to learn</p>
+                <p className="text-[11px] text-purple-200">Interactive natural speech pattern matching</p>
               </div>
             </div>
 
@@ -140,26 +157,149 @@ export default function VoiceCommandAssistant() {
                 className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center transition-all ${
                   isListening
                     ? 'bg-purple-600 text-white ring-4 ring-purple-200 shadow-lg animate-pulse'
+                    : isSpeaking
+                    ? 'bg-amber-500 text-white ring-4 ring-amber-200 shadow-lg'
                     : 'bg-purple-100 text-purple-800 hover:bg-purple-200'
                 }`}
                 aria-label={isListening ? 'Click to stop listening' : 'Click to start listening'}
               >
-                {isListening ? <Mic className="w-8 h-8 text-white" /> : <Mic className="w-7 h-7" />}
+                {isListening ? (
+                  <Mic className="w-8 h-8 text-white animate-pulse" />
+                ) : isSpeaking ? (
+                  <Volume2 className="w-8 h-8 text-white" />
+                ) : (
+                  <Mic className="w-7 h-7" />
+                )}
               </button>
 
               <div aria-live="polite" className="text-xs">
                 {isListening ? (
                   <p className="font-bold text-teal flex items-center justify-center gap-1.5 animate-pulse">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block"></span>
-                    Listening for your command...
+                    Listening... Speak your command
+                  </p>
+                ) : isSpeaking ? (
+                  <p className="font-bold text-amber-700 flex items-center justify-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping inline-block"></span>
+                    Assistant is speaking...
                   </p>
                 ) : (
                   <p className="text-text-light">
-                    {isSupported ? 'Click the microphone or choose a quick shortcut' : 'Select a destination below'}
+                    {isSupported
+                      ? 'Speak naturally or say "I wanna learn course today"'
+                      : 'Voice input not supported in this browser'}
                   </p>
                 )}
               </div>
             </div>
+
+            {/* Conversational Dialogue Prompt Banner */}
+            {dialogueState === 'awaiting_subject' && (
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-purple-500/10 via-fuchsia-500/10 to-indigo-500/10 border-2 border-purple-400 text-xs space-y-2 animate-fade-in shadow-sm">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-bold text-purple-900">
+                    <MessageSquare className="w-4 h-4 text-purple-600" />
+                    <span>Which subject would you like to learn?</span>
+                  </div>
+                  <button
+                    onClick={resetDialogue}
+                    className="text-text-light hover:text-red-600 p-0.5 rounded cursor-pointer"
+                    title="Cancel dialog"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-[11px] text-purple-700">
+                  Say your subject aloud hands-free, or tap a button below:
+                </p>
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  {[
+                    { label: '📐 Mathematics', command: 'math' },
+                    { label: '🪐 Science', command: 'science' },
+                    { label: '📖 English', command: 'english' },
+                    { label: '💻 Digital Literacy', command: 'digital' },
+                    { label: '🌱 Life Skills', command: 'life skills' },
+                    { label: '🎨 Creative Arts', command: 'art' },
+                  ].map((sub) => (
+                    <button
+                      key={sub.command}
+                      onClick={() => executeCommand(sub.command)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 hover:bg-purple-100 hover:border-purple-400 font-semibold text-text text-[11px] text-left transition-all cursor-pointer shadow-xs"
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {dialogueState === 'awaiting_game' && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs space-y-2 animate-fade-in shadow-sm">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900">
+                    <MessageSquare className="w-4 h-4 text-amber-600" />
+                    <span>Which game would you like to play?</span>
+                  </div>
+                  <button
+                    onClick={resetDialogue}
+                    className="text-text-light hover:text-red-600 p-0.5 rounded cursor-pointer"
+                    title="Cancel dialog"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  {[
+                    { label: '⭐ Memory Stars', command: 'memory' },
+                    { label: '🔔 Sound Chimes', command: 'sound chimes' },
+                    { label: '✨ Word Spark', command: 'word spark' },
+                    { label: '🔷 Geometric Quest', command: 'shapes' },
+                  ].map((g) => (
+                    <button
+                      key={g.command}
+                      onClick={() => executeCommand(g.command)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-100 font-semibold text-text text-[11px] text-left transition-all cursor-pointer shadow-xs"
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {dialogueState === 'awaiting_opportunity' && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-xs space-y-2 animate-fade-in shadow-sm">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-900">
+                    <MessageSquare className="w-4 h-4 text-emerald-600" />
+                    <span>Which scheme or opportunity?</span>
+                  </div>
+                  <button
+                    onClick={resetDialogue}
+                    className="text-text-light hover:text-red-600 p-0.5 rounded cursor-pointer"
+                    title="Cancel dialog"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  {[
+                    { label: '💼 4% Quota Jobs', command: 'jobs' },
+                    { label: '🦽 Free ADIP Devices', command: 'adip' },
+                    { label: '🎓 Scholarships', command: 'scholarships' },
+                    { label: '💰 Concessional Loans', command: 'loans' },
+                  ].map((o) => (
+                    <button
+                      key={o.command}
+                      onClick={() => executeCommand(o.command)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-100 font-semibold text-text text-[11px] text-left transition-all cursor-pointer shadow-xs"
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Live Feedback / Transcript */}
             {(transcript || feedback || error) && (
@@ -192,38 +332,66 @@ export default function VoiceCommandAssistant() {
               </div>
             )}
 
-            {/* Quick Click-or-Speak Command Chips */}
+            {/* Conversational Pattern Suggestions */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-1.5">
                   <Command className="w-3.5 h-3.5 text-teal" />
-                  <span>Try Saying or Click:</span>
+                  <span>Conversational Patterns:</span>
                 </p>
                 <span className="text-[10px] text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full font-mono font-bold">
                   Alt + V
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-1 gap-1.5 text-xs">
                 {[
-                  { label: '🗣️ Continue Learning', phrase: 'continue learning' },
-                  { label: '📖 Read Section', phrase: 'read section' },
-                  { label: '⏭️ Next Section', phrase: 'next section' },
-                  { label: '🧭 Where Am I?', phrase: 'where am i' },
-                  { label: '🎮 Games', phrase: 'games' },
-                  { label: '🎨 Art Studio', phrase: 'art studio' },
-                  { label: '📐 Math / Algebra', phrase: 'math' },
-                  { label: '🪐 Solar System', phrase: 'science' },
-                  { label: '📊 My Progress', phrase: 'progress' },
-                  { label: '⚙️ Accessibility', phrase: 'settings' },
-                ].map((chip) => (
+                  {
+                    label: '💡 "I wanna learn course today"',
+                    desc: 'Opens courses and asks for subject',
+                    phrase: 'i wanna learn course today',
+                  },
+                  {
+                    label: '📐 "I wanna learn math today"',
+                    desc: 'Directly opens Mathematics lesson',
+                    phrase: 'i wanna learn math today',
+                  },
+                  {
+                    label: '🪐 "I wanna learn science today"',
+                    desc: 'Directly opens Our Planet Earth',
+                    phrase: 'i wanna learn science today',
+                  },
+                  {
+                    label: '🎮 "Play sensory games"',
+                    desc: 'Opens games and asks which to play',
+                    phrase: 'play sensory games',
+                  },
+                  {
+                    label: '💼 "Show government schemes & jobs"',
+                    desc: 'Opens 4% quota, ADIP, and scholarships',
+                    phrase: 'government schemes',
+                  },
+                  {
+                    label: '📖 "Read section aloud"',
+                    desc: 'Hands-free voice reader inside lesson',
+                    phrase: 'read section',
+                  },
+                  {
+                    label: '🧭 "Where am I?"',
+                    desc: 'Orientation for blind learners',
+                    phrase: 'where am i',
+                  },
+                ].map((item) => (
                   <button
-                    key={chip.phrase}
-                    onClick={() => executeCommand(chip.phrase)}
-                    className="p-2 rounded-xl border border-purple-200/80 bg-purple-50/50 hover:bg-purple-100 hover:border-purple-300 text-text text-left font-medium transition-all text-[11px] flex items-center justify-between group cursor-pointer"
+                    key={item.phrase}
+                    onClick={() => executeCommand(item.phrase)}
+                    className="p-2.5 rounded-xl border border-purple-200/80 bg-purple-50/40 hover:bg-purple-100 hover:border-purple-300 text-text text-left transition-all text-xs flex items-center justify-between group cursor-pointer"
                   >
-                    <span>{chip.label}</span>
-                    <ArrowRight className="w-3 h-3 text-purple-400 group-hover:text-purple-700 transition-transform group-hover:translate-x-0.5" />
+                    <div>
+                      <div className="font-semibold text-text">{item.label}</div>
+                      <div className="text-[10px] text-text-light">{item.desc}</div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-purple-400 group-hover:text-purple-700 transition-transform group-hover:translate-x-0.5 flex-shrink-0" />
                   </button>
                 ))}
               </div>
@@ -232,7 +400,7 @@ export default function VoiceCommandAssistant() {
             {/* All Commands Help Accordion */}
             {showHelp && (
               <div className="pt-3 border-t border-border space-y-2 text-xs animate-fade-in">
-                <p className="font-bold text-text">Spoken Voice Command Directory:</p>
+                <p className="font-bold text-text">Spoken Voice Intent Catalog:</p>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {commandRules.map((rule) => (
                     <div
@@ -245,8 +413,9 @@ export default function VoiceCommandAssistant() {
                           {rule.path}
                         </span>
                       </div>
-                      <p className="text-[10px] text-text-light mt-0.5">
-                        Phrases: {rule.keywords.slice(0, 3).join(', ')}
+                      <p className="text-[10px] text-text-light mt-0.5">{rule.description}</p>
+                      <p className="text-[10px] text-purple-700 font-mono mt-0.5">
+                        Keywords: {rule.keywords.slice(0, 3).join(', ')}
                       </p>
                     </div>
                   ))}
@@ -258,7 +427,7 @@ export default function VoiceCommandAssistant() {
           {/* Footer note */}
           <div className="p-3 bg-purple-50/70 border-t border-border text-[11px] text-text-light text-center flex items-center justify-center gap-1.5">
             <Volume2 className="w-3.5 h-3.5 text-teal" />
-            <span>Spoken speech feedback gives audible confirmation on every step.</span>
+            <span>Interactive multi-turn speech recognition with Web Audio earcons.</span>
           </div>
         </div>
       )}

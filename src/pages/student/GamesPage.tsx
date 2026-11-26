@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Gamepad2,
@@ -111,6 +111,17 @@ export default function GamesPage() {
   const [matchedPairs, setMatchedPairs] = useState(0);
   const [gameWon, setGameWon] = useState(false);
   const [activeSound, setActiveSound] = useState<string | null>(null);
+
+  // Listen to voice navigation game selection events
+  useEffect(() => {
+    const handleVoiceGame = (e: any) => {
+      if (e.detail?.game) {
+        setActiveTab(e.detail.game);
+      }
+    };
+    window.addEventListener('bl-voice-play-game', handleVoiceGame);
+    return () => window.removeEventListener('bl-voice-play-game', handleVoiceGame);
+  }, []);
 
   // Play sound tone via Web Audio API
   const playTone = (freq: number, soundName: string) => {

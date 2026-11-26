@@ -16,9 +16,12 @@ import {
   ArrowRight,
   Sparkles,
   Volume2,
+  Mic,
 } from 'lucide-react';
 import { courses, lessons } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
+import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
+import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   Calculator,
@@ -71,6 +74,8 @@ export default function LearnPage() {
   const [subject, setSubject] = useState('All');
   const [level, setLevel] = useState('All');
   const { progress } = useProgress();
+  const { age, recommendedCourses } = useAgeEducationRecommendations();
+  const { isListening, startListening, stopListening, dialogueState } = useVoiceNavigation();
 
   const filtered = useMemo(() => {
     return courses.filter((course) => {
@@ -103,6 +108,51 @@ export default function LearnPage() {
             ✨ {courses.length} Available Subjects
           </span>
         </div>
+      </div>
+
+      {/* Interactive Voice Subject Prompt Banner */}
+      <div
+        className={`p-4 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 border transition-all ${
+          dialogueState === 'awaiting_subject'
+            ? 'bg-gradient-to-r from-purple-900 via-fuchsia-900 to-indigo-900 border-amber-300 ring-2 ring-amber-300/60 text-white'
+            : 'bg-gradient-to-r from-purple-950 to-indigo-950 border-purple-400/40 text-white'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
+              isListening
+                ? 'bg-gradient-to-tr from-pink-500 to-fuchsia-500 animate-pulse ring-4 ring-pink-300'
+                : 'bg-white/15'
+            }`}
+          >
+            <Mic className="w-5 h-5 text-amber-300" />
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider font-bold text-amber-300 flex items-center gap-1.5">
+              <span>{isListening ? 'Listening for your subject...' : 'Voice Subject Picker Ready'}</span>
+              {dialogueState === 'awaiting_subject' && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-400 text-purple-950 font-black text-[10px]">
+                  Awaiting Subject
+                </span>
+              )}
+            </p>
+            <p className="text-sm font-semibold text-purple-100">
+              Say: &ldquo;Math&rdquo;, &ldquo;Science&rdquo;, &ldquo;English&rdquo;, &ldquo;Digital Literacy&rdquo;, or &ldquo;Life Skills&rdquo; to open a lesson hands-free
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={isListening ? stopListening : startListening}
+          className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto ${
+            isListening
+              ? 'bg-pink-500 hover:bg-pink-600 text-white animate-pulse'
+              : 'bg-amber-400 hover:bg-amber-300 text-purple-950'
+          }`}
+        >
+          <Mic className="w-4 h-4" />
+          <span>{isListening ? 'Listening... Tap to Stop' : 'Speak Subject'}</span>
+        </button>
       </div>
 
       {/* Search and Filters with Separated, Non-Colliding Layout */}
@@ -231,6 +281,8 @@ export default function LearnPage() {
               tag: course.subject,
               emoji: '📚',
             };
+            const rec = recommendedCourses.find((r) => r.course.id === course.id);
+            const isTopPick = rec && rec.relevanceScore >= 90;
 
             return (
               <div
@@ -250,26 +302,33 @@ export default function LearnPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-purple-950/80 via-transparent to-black/40 pointer-events-none" />
 
                   {/* Top Floating Badges */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none gap-1">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white border border-white/25 text-xs font-bold shadow-md">
                       <span className="text-sm">{visual.emoji}</span>
                       <span>{course.subject}</span>
                     </span>
 
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold shadow-md ${
-                      isComplete
-                        ? 'bg-emerald-600 text-white flex items-center gap-1'
-                        : 'bg-white/90 backdrop-blur-sm text-purple-950 border border-purple-200'
-                    }`}>
-                      {isComplete ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Finished</span>
-                        </>
-                      ) : (
-                        course.level
-                      )}
-                    </span>
+                    {isTopPick ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950 shadow-md">
+                        <Sparkles className="w-3 h-3" />
+                        <span>Age {age} Recommended</span>
+                      </span>
+                    ) : (
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold shadow-md ${
+                        isComplete
+                          ? 'bg-emerald-600 text-white flex items-center gap-1'
+                          : 'bg-white/90 backdrop-blur-sm text-purple-950 border border-purple-200'
+                      }`}>
+                        {isComplete ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Finished</span>
+                          </>
+                        ) : (
+                          course.level
+                        )}
+                      </span>
+                    )}
                   </div>
 
                   {/* Bottom Image Overlay Tag */}

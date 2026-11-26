@@ -1,5 +1,7 @@
 com\beyondlimits\service\QuizService.class
 com\beyondlimits\service\RecommendationService.class
+com\beyondlimits\dto\ArtSubmissionDto.class
+com\beyondlimits\model\ArtSubmission.class
 com\beyondlimits\dto\QuizSubmissionRequest.class
 com\beyondlimits\model\UserAchievement.class
 com\beyondlimits\dto\AuthRequest.class
@@ -11,13 +13,16 @@ com\beyondlimits\controller\SettingsController.class
 com\beyondlimits\controller\AdminController.class
 com\beyondlimits\dto\SettingsDto.class
 com\beyondlimits\model\Achievement.class
+com\beyondlimits\dto\ArtSubmissionRequest.class
 com\beyondlimits\controller\RecommendationController.class
 com\beyondlimits\controller\CourseController.class
 com\beyondlimits\dto\RecommendationDto.class
 com\beyondlimits\model\Option.class
 com\beyondlimits\model\QuizAttempt.class
 com\beyondlimits\dto\QuizResultDto$QuestionFeedback.class
+com\beyondlimits\service\ArtSubmissionService.class
 com\beyondlimits\dto\ProgressSummaryDto.class
+com\beyondlimits\dto\ArtAdminReviewRequest.class
 com\beyondlimits\model\AccessibilitySettings.class
 com\beyondlimits\model\Course.class
 com\beyondlimits\model\LessonSection.class
@@ -27,10 +32,12 @@ com\beyondlimits\BeyondLimitsApplication.class
 com\beyondlimits\repository\QuizRepository.class
 com\beyondlimits\repository\UserAchievementRepository.class
 com\beyondlimits\model\Lesson.class
+com\beyondlimits\repository\ArtSubmissionRepository.class
 com\beyondlimits\service\SettingsService.class
 com\beyondlimits\controller\LessonController.class
 com\beyondlimits\dto\AuthResponse.class
 com\beyondlimits\controller\ProgressController.class
+com\beyondlimits\controller\ArtSubmissionController.class
 com\beyondlimits\model\LessonProgress.class
 com\beyondlimits\controller\QuizController.class
 com\beyondlimits\repository\LessonSectionRepository.class

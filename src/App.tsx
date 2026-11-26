@@ -16,6 +16,7 @@ import AccessibilityPage from './pages/AccessibilityPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import NotFoundPage from './pages/NotFoundPage';
+import PublicMarketplacePage from './pages/PublicMarketplacePage';
 
 // Student Pages
 import DashboardPage from './pages/student/DashboardPage';
@@ -33,6 +34,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminStudentsPage from './pages/admin/AdminStudentsPage';
 import AdminStudentDetailPage from './pages/admin/AdminStudentDetailPage';
 import AdminCoursesPage from './pages/admin/AdminCoursesPage';
+import AdminArtSubmissionsPage from './pages/admin/AdminArtSubmissionsPage';
 
 export default function App() {
   return (
@@ -46,6 +48,7 @@ export default function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/features" element={<FeaturesPage />} />
                 <Route path="/accessibility" element={<AccessibilityPage />} />
+                <Route path="/marketplace" element={<PublicMarketplacePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
               </Route>
@@ -86,6 +89,7 @@ export default function App() {
                 <Route path="students" element={<AdminStudentsPage />} />
                 <Route path="students/:id" element={<AdminStudentDetailPage />} />
                 <Route path="courses" element={<AdminCoursesPage />} />
+                <Route path="art-submissions" element={<AdminArtSubmissionsPage />} />
               </Route>
 
               {/* 404 Catch-All */}

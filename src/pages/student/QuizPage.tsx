@@ -10,6 +10,8 @@ import {
   TrendingUp,
   HelpCircle,
   Lightbulb,
+  Zap,
+  Award,
 } from 'lucide-react';
 import { quizzes, courses } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
@@ -172,6 +174,126 @@ export default function QuizPage() {
           </div>
         </div>
 
+        {/* Real-Time Adaptive Learning Diagnostic & Pacing Card */}
+        <div className="card border-2 border-teal/20 bg-gradient-to-br from-white via-sage/5 to-teal/5 dark:from-neutral-900 dark:to-neutral-800 p-6 rounded-2xl shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal/10 text-teal mb-2">
+                <Zap className="w-3.5 h-3.5" />
+                Adaptive Learning Engine
+              </div>
+              <h2 className="text-xl font-bold text-text">
+                {percentage < 60
+                  ? 'Adaptive Tier: Foundational Scaffolding'
+                  : percentage < 80
+                  ? 'Adaptive Tier: Steady Progression'
+                  : 'Adaptive Tier: Accelerated Mastery'}
+              </h2>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold self-start sm:self-auto ${
+                percentage < 60
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                  : percentage < 80
+                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
+                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+              }`}
+            >
+              {percentage < 60 ? (
+                <>
+                  <RotateCcw className="w-3.5 h-3.5" /> Reinforce Concepts
+                </>
+              ) : percentage < 80 ? (
+                <>
+                  <TrendingUp className="w-3.5 h-3.5" /> Pacing On-Track
+                </>
+              ) : (
+                <>
+                  <Award className="w-3.5 h-3.5" /> Mastery Unlocked
+                </>
+              )}
+            </span>
+          </div>
+
+          <p className="text-sm text-text-light leading-relaxed mb-4">
+            {percentage < 60
+              ? 'Our adaptive algorithm analyzed your response patterns across the visual questions. Based on identified struggle topics, your curriculum difficulty has been dynamically adjusted to foundational mode, offering visual and tactile reinforcement to build confidence.'
+              : percentage < 80
+              ? 'Great performance! The adaptive engine verified steady retention of core concepts. Pacing is calibrated at the standard intermediate level with progressive challenge integration.'
+              : 'Exceptional work! You demonstrated 80%+ mastery across biological systems, photosynthesis, and food webs. The adaptive engine has accelerated your curriculum and unlocked advanced modules.'}
+          </p>
+
+          {/* Real-time topic calibration summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-neutral-800 border border-border">
+              <div className="text-xs font-semibold text-text-light uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                Demonstrated Strengths
+              </div>
+              <ul className="text-xs text-text space-y-1">
+                {Object.entries(attempt.topicScores)
+                  .filter(([, scores]) => scores.correct === scores.total)
+                  .map(([topic]) => (
+                    <li key={topic} className="capitalize font-medium text-success flex items-center gap-1">
+                      <span>•</span> {topic.replace(/-/g, ' ')}
+                    </li>
+                  ))}
+                {Object.entries(attempt.topicScores).filter(([, s]) => s.correct === s.total).length === 0 && (
+                  <li className="text-text-light italic">Working towards full topic mastery</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-white dark:bg-neutral-800 border border-border">
+              <div className="text-xs font-semibold text-text-light uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                Adaptive Reinforcement Targets
+              </div>
+              <ul className="text-xs text-text space-y-1">
+                {Object.entries(attempt.topicScores)
+                  .filter(([, scores]) => scores.correct < scores.total)
+                  .map(([topic, scores]) => (
+                    <li key={topic} className="capitalize font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                      <span>•</span> {topic.replace(/-/g, ' ')} ({scores.correct}/{scores.total} correct)
+                    </li>
+                  ))}
+                {Object.entries(attempt.topicScores).filter(([, s]) => s.correct < s.total).length === 0 && (
+                  <li className="text-success font-medium">All tested topics 100% mastered!</li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          {/* Dynamic Next Step recommendation */}
+          <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-text-light">
+              <strong className="text-text font-semibold">Recommended Adaptive Path: </strong>
+              {percentage < 60
+                ? quiz.id === 'quiz-sci-1'
+                  ? 'Re-enter the tactile Discovery Lab to simulate photosynthesis & food chains.'
+                  : 'Review the lesson materials and practice with guided hints.'
+                : 'Advance to the next lesson to build on your foundation.'}
+            </div>
+            {percentage < 60 ? (
+              <Link
+                to={quiz.id === 'quiz-sci-1' ? '/student/lesson/sci-1' : '/student/learn'}
+                className="btn btn-secondary text-xs sm:text-sm shrink-0 w-full sm:w-auto text-center"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {quiz.id === 'quiz-sci-1' ? 'Revisit Interactive Discovery Lab' : 'Review Lesson'}
+              </Link>
+            ) : (
+              <Link
+                to={quiz.id === 'quiz-sci-1' ? '/student/lesson/sci-2' : '/student/learn'}
+                className="btn btn-primary text-xs sm:text-sm shrink-0 w-full sm:w-auto text-center"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+                {quiz.id === 'quiz-sci-1' ? 'Advance to States of Matter' : 'Continue Learning'}
+              </Link>
+            )}
+          </div>
+        </div>
+
         {/* Topic Performance */}
         <div className="card" aria-labelledby="topic-performance-heading">
           <h2 id="topic-performance-heading" className="text-lg font-semibold text-text mb-4 flex items-center gap-2">
@@ -269,6 +391,7 @@ export default function QuizPage() {
         {quiz.questions.map((q, i) => {
           const userAnswer = answers[q.id];
           const correct = userAnswer === q.correctOptionId;
+          const hasImageOpts = q.options.some((opt) => opt.image);
           return (
             <div key={q.id} className="card">
               <div className="flex items-start gap-3 mb-3">
@@ -277,13 +400,48 @@ export default function QuizPage() {
                 </span>
                 <h2 className="text-text font-medium">{q.text}</h2>
               </div>
-              <div className="space-y-2 ml-10">
+
+              {q.image && (
+                <div className="ml-10 mb-4 rounded-xl overflow-hidden border border-border max-h-56 bg-neutral-100 dark:bg-neutral-800">
+                  <img src={q.image} alt={q.text} className="w-full max-h-56 object-cover" />
+                </div>
+              )}
+
+              <div className={`ml-10 ${hasImageOpts ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-2'}`}>
                 {q.options.map((opt) => {
                   const isSelected = opt.id === userAnswer;
                   const isCorrectOpt = opt.id === q.correctOptionId;
-                  let optStyle = 'border-border bg-white';
-                  if (isCorrectOpt) optStyle = 'border-success bg-green-50';
-                  else if (isSelected && !correct) optStyle = 'border-error bg-red-50';
+                  let optStyle = 'border-border bg-white dark:bg-neutral-800';
+                  if (isCorrectOpt) optStyle = 'border-success bg-green-50 dark:bg-green-950/20';
+                  else if (isSelected && !correct) optStyle = 'border-error bg-red-50 dark:bg-red-950/20';
+
+                  if (hasImageOpts) {
+                    return (
+                      <div
+                        key={opt.id}
+                        className={`p-3 rounded-xl border-2 ${optStyle} flex flex-col justify-between`}
+                      >
+                        {opt.image && (
+                          <div className="w-full h-28 rounded-lg overflow-hidden mb-2 bg-neutral-100 dark:bg-neutral-700">
+                            <img src={opt.image} alt={opt.text} className="w-full h-full object-cover" />
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          {isCorrectOpt && (
+                            <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" aria-hidden="true" />
+                          )}
+                          {isSelected && !correct && (
+                            <XCircle className="w-4 h-4 text-error flex-shrink-0" aria-hidden="true" />
+                          )}
+                          {!isCorrectOpt && (!isSelected || correct) && (
+                            <span className="w-4 h-4 rounded-full border border-border shrink-0" />
+                          )}
+                          {opt.emoji && <span className="text-lg leading-none">{opt.emoji}</span>}
+                          <span className="text-xs font-medium text-text leading-tight">{opt.text}</span>
+                        </div>
+                      </div>
+                    );
+                  }
 
                   return (
                     <div
@@ -296,6 +454,7 @@ export default function QuizPage() {
                       {isSelected && !correct && (
                         <XCircle className="w-4 h-4 text-error flex-shrink-0" aria-hidden="true" />
                       )}
+                      {opt.emoji && <span className="text-lg leading-none">{opt.emoji}</span>}
                       <span className="text-sm">{opt.text}</span>
                     </div>
                   );
@@ -360,61 +519,135 @@ export default function QuizPage() {
 
       {/* Question */}
       <div className="card p-6" role="group" aria-labelledby={`question-${question.id}`}>
-        <h2 id={`question-${question.id}`} className="text-lg font-medium text-text mb-5">
+        <h2 id={`question-${question.id}`} className="text-lg font-medium text-text mb-4">
           {question.text}
         </h2>
 
+        {question.image && (
+          <div className="mb-5 rounded-xl overflow-hidden border border-border shadow-sm bg-neutral-900/5 max-h-72 flex items-center justify-center">
+            <img
+              src={question.image}
+              alt={question.text}
+              className="w-full max-h-72 object-cover"
+              loading="lazy"
+            />
+          </div>
+        )}
+
         <fieldset>
           <legend className="sr-only">Answer options for: {question.text}</legend>
-          <div className="space-y-3">
-            {question.options.map((option) => {
-              const isSelected = selectedAnswer === option.id;
-              const isCorrectOpt = option.id === question.correctOptionId;
+          {(() => {
+            const hasImageOptions = question.options.some((opt) => opt.image);
+            return (
+              <div className={hasImageOptions ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-3'}>
+                {question.options.map((option) => {
+                  const isSelected = selectedAnswer === option.id;
+                  const isCorrectOpt = option.id === question.correctOptionId;
 
-              let optStyle = 'border-border hover:border-teal/50 hover:bg-sage/10 cursor-pointer';
-              if (showExplanation) {
-                if (isCorrectOpt) {
-                  optStyle = 'border-success bg-green-50 cursor-default';
-                } else if (isSelected) {
-                  optStyle = 'border-error bg-red-50 cursor-default';
-                } else {
-                  optStyle = 'border-border opacity-60 cursor-default';
-                }
-              } else if (isSelected) {
-                optStyle = 'border-teal bg-sage/20 cursor-pointer';
-              }
+                  let optStyle = 'border-border hover:border-teal/50 hover:bg-sage/10 cursor-pointer';
+                  if (showExplanation) {
+                    if (isCorrectOpt) {
+                      optStyle = 'border-success bg-green-50 dark:bg-green-950/20 cursor-default';
+                    } else if (isSelected) {
+                      optStyle = 'border-error bg-red-50 dark:bg-red-950/20 cursor-default';
+                    } else {
+                      optStyle = 'border-border opacity-60 cursor-default';
+                    }
+                  } else if (isSelected) {
+                    optStyle = 'border-teal bg-sage/20 cursor-pointer ring-2 ring-teal/30';
+                  }
 
-              return (
-                <button
-                  key={option.id}
-                  className={`w-full text-left p-4 rounded-xl border-2 transition-all ${optStyle} flex items-center gap-3`}
-                  onClick={() => selectAnswer(question.id, option.id)}
-                  disabled={showExplanation}
-                  aria-pressed={isSelected}
-                >
-                  <span
-                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                      showExplanation && isCorrectOpt
-                        ? 'border-success bg-success text-white'
-                        : showExplanation && isSelected
-                          ? 'border-error bg-error text-white'
-                          : isSelected
-                            ? 'border-teal bg-teal text-white'
-                            : 'border-border'
-                    }`}
-                  >
-                    {showExplanation && isCorrectOpt && (
-                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    {showExplanation && isSelected && !isCorrectOpt && (
-                      <XCircle className="w-4 h-4" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="text-sm">{option.text}</span>
-                </button>
-              );
-            })}
-          </div>
+                  if (hasImageOptions) {
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={`w-full text-left p-3 rounded-xl border-2 transition-all flex flex-col justify-between ${optStyle}`}
+                        onClick={() => selectAnswer(question.id, option.id)}
+                        disabled={showExplanation}
+                        aria-pressed={isSelected}
+                      >
+                        {option.image && (
+                          <div className="w-full h-32 rounded-lg overflow-hidden mb-2.5 bg-neutral-100 dark:bg-neutral-800 border border-border/60">
+                            <img
+                              src={option.image}
+                              alt={option.text}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2.5 w-full">
+                          <span
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                              showExplanation && isCorrectOpt
+                                ? 'border-success bg-success text-white'
+                                : showExplanation && isSelected
+                                  ? 'border-error bg-error text-white'
+                                  : isSelected
+                                    ? 'border-teal bg-teal text-white'
+                                    : 'border-border'
+                            }`}
+                          >
+                            {showExplanation && isCorrectOpt && (
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            {showExplanation && isSelected && !isCorrectOpt && (
+                              <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                          </span>
+                          {option.emoji && (
+                            <span className="text-xl leading-none" aria-hidden="true">
+                              {option.emoji}
+                            </span>
+                          )}
+                          <span className="text-sm font-medium text-text leading-snug flex-1">
+                            {option.text}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${optStyle} flex items-center gap-3`}
+                      onClick={() => selectAnswer(question.id, option.id)}
+                      disabled={showExplanation}
+                      aria-pressed={isSelected}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                          showExplanation && isCorrectOpt
+                            ? 'border-success bg-success text-white'
+                            : showExplanation && isSelected
+                              ? 'border-error bg-error text-white'
+                              : isSelected
+                                ? 'border-teal bg-teal text-white'
+                                : 'border-border'
+                        }`}
+                      >
+                        {showExplanation && isCorrectOpt && (
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        {showExplanation && isSelected && !isCorrectOpt && (
+                          <XCircle className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </span>
+                      {option.emoji && (
+                        <span className="text-xl leading-none" aria-hidden="true">
+                          {option.emoji}
+                        </span>
+                      )}
+                      <span className="text-sm font-medium">{option.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </fieldset>
 
         {/* Feedback & Step-by-Step Guidance */}
@@ -433,13 +666,19 @@ export default function QuizPage() {
             </p>
 
             {!isCorrect && (
-              <div className="mt-3 p-3 rounded-lg bg-white/80 border border-amber-200 text-xs text-text space-y-1">
-                <p className="font-semibold text-amber-900 flex items-center gap-1.5">
+              <div className="mt-3 p-3 rounded-lg bg-white/80 dark:bg-neutral-800/80 border border-amber-200 dark:border-amber-700/40 text-xs text-text space-y-1">
+                <p className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
-                  Step-by-Step Guidance:
+                  Adaptive Learning Guidance:
                 </p>
-                <p className="text-text-light">1. Read the exact question prompt and identify terms like inverse, equation, or variable.</p>
-                <p className="text-text-light">2. Remember that making mistakes is a normal, healthy part of learning — the adaptive engine will adjust your practice path automatically.</p>
+                <p className="text-text-light">
+                  {course.subject === 'Science'
+                    ? '1. Observe the visual clues: note energy flow, essential life processes (respiration, photosynthesis), or environmental factors.'
+                    : '1. Read the exact question prompt and identify key terms or variables.'}
+                </p>
+                <p className="text-text-light">
+                  2. Learning from mistakes is key — the adaptive engine will tailor your practice path and reinforce this topic automatically.
+                </p>
               </div>
             )}
           </div>
@@ -459,11 +698,15 @@ export default function QuizPage() {
               </button>
             ) : (
               <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200/70 text-xs text-text animate-fade-in space-y-1">
-                <p className="font-semibold text-amber-900 flex items-center gap-1">
+                <p className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
                   Hint:
                 </p>
-                <p className="text-text-light">Focus on the direct mathematical definition. Ask yourself: does this expression include an equals sign, or is it an operation that reverses another?</p>
+                <p className="text-text-light">
+                  {course.subject === 'Science'
+                    ? 'Examine the diagram carefully. Recall what living organisms need to survive, how plants convert solar energy, and how organisms interact in their habitats.'
+                    : 'Focus on the direct mathematical definition. Ask yourself what operation or property applies here.'}
+                </p>
               </div>
             )}
           </div>

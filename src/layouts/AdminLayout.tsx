@@ -8,6 +8,7 @@ import {
   LogOut,
   Shield,
   BookOpen,
+  Palette,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import BrandLogo from '../components/BrandLogo';
@@ -16,6 +17,7 @@ const adminLinks = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/students', label: 'All Students', icon: Users },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+  { to: '/admin/art-submissions', label: 'Art Submissions', icon: Palette },
 ];
 
 export default function AdminLayout() {

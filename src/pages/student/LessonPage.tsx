@@ -20,6 +20,7 @@ import { useProgress } from '../../hooks/useProgress';
 import { useTextToSpeech } from '../../hooks/useTextToSpeech';
 import { useAccessibility } from '../../hooks/useAccessibility';
 import LessonVideoPlayer from '../../components/LessonVideoPlayer';
+import ScienceInteractiveLab from '../../components/ScienceInteractiveLab';
 
 const sectionTypeStyles: Record<string, { bg: string; label: string; border: string }> = {
   text: { bg: 'bg-white', label: 'Reading', border: 'border-border' },
@@ -260,8 +261,8 @@ export default function LessonPage() {
             }`}
           >
             <Video className="w-4 h-4 text-amber-300" />
-            <span>🎥 Animated Video Lesson</span>
-            <span className="badge badge-amber text-[10px] ml-0.5">Visual Mode</span>
+            <span>{lesson.id === 'sci-1' ? '🔬 Interactive Discovery Lab' : '🎥 Animated Video Lesson'}</span>
+            <span className="badge badge-amber text-[10px] ml-0.5">{lesson.id === 'sci-1' ? 'Hands-On' : 'Visual Mode'}</span>
           </button>
           <button
             onClick={() => {
@@ -286,18 +287,28 @@ export default function LessonPage() {
         </span>
       </div>
 
-      {/* VIEW MODE 1: ANIMATED VIDEO LESSON */}
+      {/* VIEW MODE 1: INTERACTIVE DISCOVERY LAB / ANIMATED VIDEO */}
       {viewMode === 'video' ? (
         <div className="space-y-6 animate-fade-in">
-          <LessonVideoPlayer
-            lessonId={lesson.id}
-            onComplete={() => {
-              completeLesson(lesson.id);
-            }}
-          />
+          {lesson.id === 'sci-1' ? (
+            <ScienceInteractiveLab
+              targetQuizUrl="/student/quiz/quiz-sci-1"
+              onComplete={() => {
+                completeLesson(lesson.id);
+              }}
+            />
+          ) : (
+            <LessonVideoPlayer
+              lessonId={lesson.id}
+              onComplete={() => {
+                completeLesson(lesson.id);
+              }}
+            />
+          )}
 
-          {/* Video Lesson Key Insights & Progress Actions */}
-          <div className="card p-6 border-purple-200 bg-white space-y-4 shadow-sm">
+          {/* Video Lesson Key Insights & Progress Actions (for non-interactive lessons) */}
+          {lesson.id !== 'sci-1' && (
+            <div className="card p-6 border-purple-200 bg-white space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500" />
@@ -337,6 +348,7 @@ export default function LessonPage() {
               </button>
             </div>
           </div>
+          )}
         </div>
       ) : (
         /* VIEW MODE 2: INTERACTIVE READING VIEW */

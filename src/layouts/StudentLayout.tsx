@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import VoiceCommandAssistant from '../components/VoiceCommandAssistant';
 import BrandLogo from '../components/BrandLogo';
+import { VoiceNavigationProvider } from '../context/VoiceNavigationContext';
 
 const sidebarLinks = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -119,10 +120,11 @@ export default function StudentLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-bg flex">
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
+    <VoiceNavigationProvider>
+      <div className="min-h-screen bg-bg flex">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
 
       {/* Sidebar - Desktop with Radiant Purple Gradient */}
       <aside
@@ -246,5 +248,6 @@ export default function StudentLayout() {
       {/* Global Voice Command Assistant Component */}
       <VoiceCommandAssistant />
     </div>
-  );
+  </VoiceNavigationProvider>
+);
 }

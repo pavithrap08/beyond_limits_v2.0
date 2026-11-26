@@ -48,6 +48,7 @@ export interface Quiz {
 export interface QuizQuestion {
   id: string;
   text: string;
+  image?: string;
   options: QuizOption[];
   correctOptionId: string;
   explanation: string;
@@ -57,6 +58,8 @@ export interface QuizQuestion {
 export interface QuizOption {
   id: string;
   text: string;
+  image?: string;
+  emoji?: string;
 }
 
 export interface QuizAttempt {
@@ -184,3 +187,73 @@ export interface FutureModule {
   status: 'coming-soon' | 'preview' | 'planned';
   features: string[];
 }
+
+// ---- ArtAbility Marketplace & Creator Types ----
+
+export type ArtCategory =
+  | 'DRAWINGS_PAINTINGS'
+  | 'POTTERY_CLAY'
+  | 'CANDLES'
+  | 'CRAFTS_DECORATIVE'
+  | 'JEWELLERY'
+  | 'OTHER';
+
+export type ArtSubmissionStatus =
+  | 'PENDING_REVIEW'
+  | 'UNDER_REVIEW'
+  | 'CHANGES_REQUESTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'LISTED_FOR_SALE'
+  | 'SOLD';
+
+export interface ArtSubmission {
+  id: number;
+  creatorId: number;
+  creatorName: string;
+  creatorDisplayName: string;
+  title: string;
+  description: string;
+  category: ArtCategory;
+  imageUrls: string;
+  materialsUsed?: string;
+  dimensions?: string;
+  suggestedPrice: number;
+  approvedPrice?: number;
+  status: ArtSubmissionStatus;
+  adminFeedback?: string;
+  adminId?: number;
+  submittedAt: string;
+  reviewedAt?: string;
+  listedAt?: string;
+  soldAt?: string;
+  updatedAt: string;
+}
+
+export interface ArtSubmissionPayload {
+  title: string;
+  description: string;
+  category: string;
+  imageUrls: string;
+  materialsUsed?: string;
+  dimensions?: string;
+  suggestedPrice: number;
+}
+
+export interface ArtAdminReviewPayload {
+  action: 'UNDER_REVIEW' | 'APPROVE' | 'REJECT' | 'REQUEST_CHANGES' | 'PUBLISH' | 'MARK_SOLD' | 'DELIST';
+  approvedPrice?: number;
+  adminFeedback?: string;
+}
+
+export interface ArtStats {
+  total: number;
+  pendingReview: number;
+  underReview: number;
+  changesRequested: number;
+  approved: number;
+  rejected: number;
+  listedForSale: number;
+  sold: number;
+}
+
