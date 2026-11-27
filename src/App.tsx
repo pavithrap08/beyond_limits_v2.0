@@ -30,6 +30,7 @@ import ArtAbilityPage from './pages/student/ArtAbilityPage';
 import GamesPage from './pages/student/GamesPage';
 import OpportunitiesPage from './pages/student/OpportunitiesPage';
 import AiTutorPage from './pages/student/AiTutorPage';
+import SpeechTherapyPage from './pages/student/SpeechTherapyPage';
 
 // Admin Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="learn" element={<LearnPage />} />
                 <Route path="ai-tutor" element={<AiTutorPage />} />
                 <Route path="ai-tutor/:lessonId" element={<AiTutorPage />} />
+                <Route path="speech-therapy" element={<SpeechTherapyPage />} />
                 <Route path="lesson/:id" element={<LessonPage />} />
                 <Route path="quiz/:id" element={<QuizPage />} />
                 <Route path="progress" element={<ProgressPage />} />

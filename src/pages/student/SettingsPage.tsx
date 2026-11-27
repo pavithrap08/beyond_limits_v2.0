@@ -49,11 +49,10 @@ export default function SettingsPage() {
             ] as const).map((option) => (
               <button
                 key={option.value}
-                className={`p-4 rounded-xl border-2 text-center transition-all ${
-                  settings.textSize === option.value
-                    ? 'border-teal bg-sage/20'
-                    : 'border-border hover:border-teal/30'
-                }`}
+                className={`p-4 rounded-xl border-2 text-center transition-all ${settings.textSize === option.value
+                  ? 'border-teal bg-sage/20'
+                  : 'border-border hover:border-teal/30'
+                  }`}
                 onClick={() => handleUpdate({ textSize: option.value })}
                 aria-pressed={settings.textSize === option.value}
               >
@@ -63,6 +62,67 @@ export default function SettingsPage() {
             ))}
           </div>
         </fieldset>
+      </section>
+
+      {/* Learning Space Mode: EchoVerse, LuminaSign, NeuroBloom */}
+      <section className="card" aria-labelledby="experience-mode-heading">
+        <div className="flex items-start gap-3 mb-4">
+          <span className="text-xl leading-none mt-0.5" aria-hidden="true">🧭</span>
+          <div>
+            <h2 id="experience-mode-heading" className="font-semibold text-text">Learning Space</h2>
+            <p className="text-sm text-text-light">
+              Choose the learning experience that fits you best — switch anytime.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {([
+            {
+              value: 'blind-audio',
+              emoji: '🎧',
+              label: 'EchoVerse',
+              desc: 'Voice-first learning, spoken AI Tutor, natural commands & audio missions',
+            },
+            {
+              value: 'deaf-visual',
+              emoji: '🤟',
+              label: 'LuminaSign',
+              desc: 'Visual-first gamified labs, ISL sign cues & captions always ON',
+            },
+            {
+              value: 'neuro-calm',
+              emoji: '🌿',
+              label: 'NeuroBloom',
+              desc: 'Calm focus view, bite-sized missions, breathing breaks & adaptive tips',
+            },
+          ] as const).map((opt) => {
+            const active = (settings.experienceMode || 'neuro-calm') === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() =>
+                  handleUpdate({
+                    experienceMode: opt.value,
+                    screenReaderOptimized: opt.value === 'blind-audio' ? true : settings.screenReaderOptimized,
+                    textToSpeech: opt.value === 'blind-audio' ? true : settings.textToSpeech,
+                    captions: opt.value === 'deaf-visual' ? true : settings.captions,
+                  })
+                }
+                aria-pressed={active}
+                className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'border-teal bg-sage/30 shadow-sm'
+                    : 'border-border hover:border-teal/40 bg-card'
+                }`}
+              >
+                <div className="text-2xl mb-1.5" aria-hidden="true">{opt.emoji}</div>
+                <div className="text-sm font-extrabold text-text">{opt.label}</div>
+                <div className="text-xs text-text-light mt-1 leading-snug">{opt.desc}</div>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Theme Mode */}
@@ -246,15 +306,13 @@ function ToggleSetting({ label, description, checked, onChange, note }: ToggleSe
         role="switch"
         aria-checked={checked}
         aria-label={label}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${
-          checked ? 'bg-teal' : 'bg-border'
-        }`}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${checked ? 'bg-teal' : 'bg-border'
+          }`}
         onClick={() => onChange(!checked)}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${
-            checked ? 'translate-x-6' : 'translate-x-1'
-          }`}
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${checked ? 'translate-x-6' : 'translate-x-1'
+            }`}
         />
       </button>
     </div>

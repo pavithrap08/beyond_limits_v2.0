@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Sparkles, Shield, User } from 'lucide-react';
+import { Eye, EyeOff, Sparkles, Shield, Headphones, Ear, Brain, Volume2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useAccessibility } from '../hooks/useAccessibility';
+import type { ExperienceMode } from '../types';
 import BrandLogo from '../components/BrandLogo';
 
 export default function LoginPage() {
@@ -13,10 +15,67 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { updateSettings } = useAccessibility();
 
-  const handleQuickLogin = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
+  const handleProfileLogin = useCallback(
+    async (
+      demoEmail: string,
+      demoPass: string,
+      mode?: ExperienceMode
+    ) => {
+      setEmail(demoEmail);
+      setPassword(demoPass);
+      setError('');
+
+      if (mode) {
+        updateSettings({
+          experienceMode: mode,
+          screenReaderOptimized: mode === 'blind-audio',
+          textToSpeech: mode === 'blind-audio',
+          captions: mode === 'deaf-visual' ? true : undefined,
+        });
+      }
+
+      setLoading(true);
+      try {
+        const { user } = await login(demoEmail, demoPass);
+        const from = (location.state as any)?.from?.pathname;
+        if (user.role === 'admin') {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate(from || '/student/dashboard', { replace: true });
+        }
+      } catch (err: any) {
+        setError(err.message || 'Login failed. Please check your credentials.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [login, location.state, navigate, updateSettings]
+  );
+
+  // Keyboard shortcut: pressing '1' (outside inputs) enters Blind Audio-First Mode immediately
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === '1' && !loading) {
+        e.preventDefault();
+        handleProfileLogin('alex.rivera@example.com', 'beyondlimit2026', 'blind-audio');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleProfileLogin, loading]);
+
+  const speakLoginGuide = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(
+      'Welcome to Beyond Limits Login. If you are a blind or low-vision learner, press the number 1 key right now to enter Audio-First Mode immediately.'
+    );
+    u.rate = 0.96;
+    window.speechSynthesis.speak(u);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -129,37 +188,87 @@ export default function LoginPage() {
             </div>
           </form>
 
-          {/* Role Quick-Select buttons for demo convenience */}
-          <div className="mt-6 pt-5 border-t border-border">
-            <p className="text-xs font-semibold text-text mb-2.5 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-teal" />
-              Quick Demo Access (Click to autofill):
-            </p>
-            <div className="grid grid-cols-2 gap-2">
+          {/* Tailored User Profile Entry (4 Clear Options) */}
+          <div className="mt-6 pt-5 border-t border-border space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-text flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-teal" aria-hidden="true" />
+                Choose Your Learning Mode & Enter:
+              </p>
               <button
                 type="button"
-                onClick={() => handleQuickLogin('alex.rivera@example.com', 'beyondlimit2026')}
-                className="text-left p-2.5 rounded-lg border border-purple-200 bg-purple-50/60 hover:bg-purple-100/60 transition text-xs"
+                onClick={speakLoginGuide}
+                className="text-[11px] font-bold text-teal hover:underline inline-flex items-center gap-1 cursor-pointer"
+                aria-label="Read login options aloud"
               >
-                <div className="flex items-center gap-1.5 font-semibold text-purple-900 mb-0.5">
-                  <User className="w-3.5 h-3.5 text-purple-700" />
-                  Student Role
+                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Audio Guide</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* 1. Blind Student (Audio-First) */}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleProfileLogin('alex.rivera@example.com', 'beyondlimit2026', 'blind-audio')}
+                className="text-left p-3 rounded-xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5 font-black text-xs text-amber-950 mb-0.5">
+                  <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>🎧 EchoVerse</span>
                 </div>
-                <div className="text-[11px] text-purple-700 truncate font-medium">alex.rivera@example.com</div>
-                <div className="text-[10px] text-purple-600 font-mono mt-0.5">Pass: beyondlimit2026</div>
+                <div className="text-[11px] text-amber-950/90 leading-snug">
+                  Press <strong>1</strong> · Voice-first learning, spoken AI &amp; audio missions
+                </div>
               </button>
 
+              {/* 2. LuminaSign (Visual & Sign-First) */}
               <button
                 type="button"
-                onClick={() => handleQuickLogin('admin@beyondlimits.com', 'beyondlimit2026')}
-                className="text-left p-2.5 rounded-lg border border-purple-300 bg-purple-100/70 hover:bg-purple-200/70 transition text-xs"
+                disabled={loading}
+                onClick={() => handleProfileLogin('alex.rivera@example.com', 'beyondlimit2026', 'deaf-visual')}
+                className="text-left p-3 rounded-xl border-2 border-blue-300 bg-blue-50 hover:bg-blue-100 transition cursor-pointer"
               >
-                <div className="flex items-center gap-1.5 font-semibold text-purple-950 mb-0.5">
-                  <Shield className="w-3.5 h-3.5 text-purple-800" />
-                  Admin Role
+                <div className="flex items-center gap-1.5 font-black text-xs text-blue-950 mb-0.5">
+                  <Ear className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>🤟 LuminaSign</span>
                 </div>
-                <div className="text-[11px] text-purple-800 truncate font-medium">admin@beyondlimits.com</div>
-                <div className="text-[10px] text-purple-700 font-mono mt-0.5">Pass: beyondlimit2026</div>
+                <div className="text-[11px] text-blue-950/90 leading-snug">
+                  Sign cues, visual gamified labs &amp; captions ON
+                </div>
+              </button>
+
+              {/* 3. NeuroBloom (Calm Focus & Gamified) */}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleProfileLogin('alex.rivera@example.com', 'beyondlimit2026', 'neuro-calm')}
+                className="text-left p-3 rounded-xl border-2 border-purple-300 bg-purple-50 hover:bg-purple-100 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5 font-black text-xs text-purple-950 mb-0.5">
+                  <Brain className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>🌿 NeuroBloom</span>
+                </div>
+                <div className="text-[11px] text-purple-950/90 leading-snug">
+                  Calm focus missions, Breathing Break &amp; adaptive tips
+                </div>
+              </button>
+
+              {/* 4. Admin Portal */}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleProfileLogin('admin@beyondlimits.com', 'beyondlimit2026')}
+                className="text-left p-3 rounded-xl border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5 font-black text-xs text-slate-950 mb-0.5">
+                  <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>🛡️ Admin Portal</span>
+                </div>
+                <div className="text-[11px] text-slate-900 leading-snug">
+                  Manage students, courses & ArtAbility
+                </div>
               </button>
             </div>
           </div>

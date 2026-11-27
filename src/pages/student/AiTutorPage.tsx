@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import {
   Bot,
   Send,
@@ -28,6 +28,7 @@ import {
 import { api } from '../../services/apiClient';
 import { lessons } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
+import { useAccessibility } from '../../hooks/useAccessibility';
 import { analyzeTopicPerformance } from '../../services/recommendationService';
 import type { LearningMode, TutorAction, TutorMessage, TutorQuizQuestion } from '../../types';
 import ReactMarkdown from 'react-markdown';
@@ -92,13 +93,38 @@ const ACTION_BUTTONS: { type: TutorAction; label: string; icon: typeof Lightbulb
 
 export default function AiTutorPage() {
   const { lessonId } = useParams<{ lessonId?: string }>();
+  const [searchParams] = useSearchParams();
+  const { settings } = useAccessibility();
+  const voiceTutorRequested = searchParams.get('voiceTutor') === '1';
+  const [interactiveTutorMode, setInteractiveTutorMode] = useState<boolean>(
+    () => settings.experienceMode === 'blind-audio' || voiceTutorRequested
+  );
+  const isAudioFirst = settings.experienceMode === 'blind-audio' || interactiveTutorMode;
+
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const [learningMode, setLearningMode] = useState<LearningMode>('EASY');
-  const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState<boolean>(() => isAudioFirst);
   const [isListening, setIsListening] = useState(false);
   const [activeLessonId, setActiveLessonId] = useState<string | undefined>(lessonId);
+
+  // Activate Interactive Spoken Tutor Mode when triggered via "AI" voice command or Audio-First mode
+  useEffect(() => {
+    if (settings.experienceMode === 'blind-audio' || voiceTutorRequested) {
+      setInteractiveTutorMode(true);
+      setTtsEnabled(true);
+    }
+  }, [settings.experienceMode, voiceTutorRequested]);
+
+  useEffect(() => {
+    const onTutorModeOn = () => {
+      setInteractiveTutorMode(true);
+      setTtsEnabled(true);
+    };
+    window.addEventListener('bl-tutor-mode-on', onTutorModeOn);
+    return () => window.removeEventListener('bl-tutor-mode-on', onTutorModeOn);
+  }, []);
 
   // Quiz state map: messageId -> { questionIndex -> selectedOptionIndex }
   const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<number, number>>>({});
@@ -137,21 +163,105 @@ export default function AiTutorPage() {
     scrollToBottom();
   }, [messages, loading]);
 
-  // Speech Recognition setup (Web Speech API)
+  const sendMessageRef = useRef<any>(null);
+  const isAudioFirstRef = useRef(isAudioFirst);
+  isAudioFirstRef.current = isAudioFirst;
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
+  const autoRearmTimerRef = useRef<any>(null);
+  const silenceSendTimerRef = useRef<any>(null);
+  const liveTranscriptRef = useRef<string>('');
+  const hasSentCurrentTurnRef = useRef<boolean>(false);
+
+  const startMicCleanly = useCallback(() => {
+    if (!recognitionRef.current || loadingRef.current) return;
+    // Instant barge-in: stop ongoing TTS before opening mic
+    window.speechSynthesis?.cancel();
+    if (autoRearmTimerRef.current) {
+      clearTimeout(autoRearmTimerRef.current);
+      autoRearmTimerRef.current = null;
+    }
+    if (silenceSendTimerRef.current) {
+      clearTimeout(silenceSendTimerRef.current);
+      silenceSendTimerRef.current = null;
+    }
+    liveTranscriptRef.current = '';
+    hasSentCurrentTurnRef.current = false;
+
+    try {
+      recognitionRef.current.start();
+      setIsListening(true);
+    } catch {
+      try {
+        recognitionRef.current.abort();
+        setTimeout(() => {
+          if (loadingRef.current) return;
+          try {
+            recognitionRef.current?.start();
+            setIsListening(true);
+          } catch {
+            setIsListening(false);
+          }
+        }, 160);
+      } catch {
+        setIsListening(false);
+      }
+    }
+  }, []);
+
+  // Speech Recognition setup (Web Speech API) — buffers the ENTIRE sentence & waits 1.5s silence before sending ONCE!
   useEffect(() => {
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
+      recognition.continuous = true;
+      recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        setInputText((prev) => (prev ? `${prev} ${transcript}` : transcript));
-        setIsListening(false);
+        if (hasSentCurrentTurnRef.current || loadingRef.current) return;
+
+        let fullFinal = '';
+        let fullInterim = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            fullFinal += res[0].transcript + ' ';
+          } else {
+            fullInterim += res[0].transcript + ' ';
+          }
+        }
+
+        const fullSentence = (fullFinal + fullInterim).replace(/\s+/g, ' ').trim();
+        if (!fullSentence) return;
+
+        liveTranscriptRef.current = fullSentence;
+        // Show the growing sentence cleanly in the input box (never spamming partial chat bubbles!)
+        setInputText(fullSentence);
+
+        if (silenceSendTimerRef.current) {
+          clearTimeout(silenceSendTimerRef.current);
+        }
+
+        // Wait 1.5s of silence after the student finishes speaking, then send ONE complete message
+        if (isAudioFirstRef.current) {
+          silenceSendTimerRef.current = setTimeout(() => {
+            const finalToSend = liveTranscriptRef.current.trim();
+            if (!finalToSend || hasSentCurrentTurnRef.current || loadingRef.current) return;
+
+            hasSentCurrentTurnRef.current = true;
+            silenceSendTimerRef.current = null;
+            try {
+              recognition.abort();
+            } catch {}
+            setIsListening(false);
+            setInputText('');
+            liveTranscriptRef.current = '';
+            sendMessageRef.current?.(finalToSend);
+          }, 1500);
+        }
       };
 
       recognition.onerror = () => {
@@ -159,13 +269,17 @@ export default function AiTutorPage() {
       };
 
       recognition.onend = () => {
-        setIsListening(false);
+        if (!silenceSendTimerRef.current) {
+          setIsListening(false);
+        }
       };
 
       recognitionRef.current = recognition;
     }
 
     return () => {
+      if (autoRearmTimerRef.current) clearTimeout(autoRearmTimerRef.current);
+      if (silenceSendTimerRef.current) clearTimeout(silenceSendTimerRef.current);
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -175,22 +289,89 @@ export default function AiTutorPage() {
     };
   }, []);
 
-  // Text to speech helper
+  // Quietly open the microphone ONCE on load in Audio-First / Interactive Tutor mode (never overlapping intro speech!)
+  useEffect(() => {
+    if (!isAudioFirst) return;
+    let cancelled = false;
+    const waitAndStartMic = () => {
+      if (cancelled) return;
+      if (typeof window !== 'undefined' && window.speechSynthesis?.speaking) {
+        window.setTimeout(waitAndStartMic, 300);
+        return;
+      }
+      startMicCleanly();
+    };
+    const t = window.setTimeout(waitAndStartMic, voiceTutorRequested ? 650 : 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [isAudioFirst, voiceTutorRequested, startMicCleanly]);
+
+  // Global Spacebar (barge-in & speak) + Esc (stop speech) in Audio-First mode
+  useEffect(() => {
+    if (!isAudioFirst) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'Escape') {
+        window.speechSynthesis?.cancel();
+        try {
+          recognitionRef.current?.abort();
+        } catch {}
+        setIsListening(false);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (isListening) {
+          try {
+            recognitionRef.current?.stop();
+          } catch {}
+          setIsListening(false);
+        } else {
+          startMicCleanly();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAudioFirst, isListening, startMicCleanly]);
+
+  // Text to speech helper — pauses mic before speaking & auto-rearms mic cleanly after!
   const speakText = useCallback(
     (text: string) => {
       if (!('speechSynthesis' in window)) return;
+      if (autoRearmTimerRef.current) {
+        clearTimeout(autoRearmTimerRef.current);
+        autoRearmTimerRef.current = null;
+      }
+      // Pause mic while AI Tutor speaks (zero audio overlap!)
+      try {
+        recognitionRef.current?.abort();
+      } catch {}
+      setIsListening(false);
       window.speechSynthesis.cancel();
-      // Clean markdown tags for clearer speech
+
+      // Clean markdown tags for natural, crystal-clear speech
       const clean = text
-        .replace(/[*_#`[\]()]/g, '')
+        .replace(/```[\s\S]*?```/g, ' code example ')
+        .replace(/[*_#`[\]()~>]/g, ' ')
         .replace(/\n+/g, '. ')
+        .replace(/\s+/g, ' ')
         .trim();
+
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
+      utterance.onend = () => {
+        if (isAudioFirstRef.current) {
+          autoRearmTimerRef.current = setTimeout(() => {
+            startMicCleanly();
+          }, 550);
+        }
+      };
       window.speechSynthesis.speak(utterance);
     },
-    []
+    [startMicCleanly]
   );
 
   const toggleListening = () => {
@@ -203,13 +384,7 @@ export default function AiTutorPage() {
       recognitionRef.current.stop();
       setIsListening(false);
     } else {
-      try {
-        recognitionRef.current.start();
-        setIsListening(true);
-      } catch (err) {
-        console.error('Recognition error', err);
-        setIsListening(false);
-      }
+      startMicCleanly();
     }
   };
 
@@ -249,8 +424,13 @@ export default function AiTutorPage() {
       }));
 
     try {
+      // In Interactive Spoken Tutor Mode, ask Gemini to teach clearly AND end with 1 fun interactive question!
+      const apiUserMessage = isAudioFirstRef.current
+        ? `${messageContent}\n\n[Interactive Spoken Tutor Mode: Teach clearly and warmly in 2 to 4 short sentences with zero markdown symbols. Then ask 1 short, fun check-in question to keep our conversation interactive!]`
+        : messageContent;
+
       const response = await api.tutorChat({
-        userMessage: messageContent,
+        userMessage: apiUserMessage,
         conversationHistory: historyPayload,
         learningMode,
         lessonTitle: currentLesson?.title,
@@ -270,26 +450,31 @@ export default function AiTutorPage() {
 
       setMessages((prev) => [...prev, newAiMsg]);
 
-      if (ttsEnabled && response.aiMessage) {
+      if ((ttsEnabled || isAudioFirst) && response.aiMessage) {
         speakText(response.aiMessage);
       }
     } catch (err: any) {
       console.error('Tutor chat failed:', err);
+      const fallbackText =
+        err.message ||
+        'Sorry Champ! I had trouble connecting to the AI Tutor right now. Please try asking again.';
       const errorMsg: TutorMessage = {
         id: 'err-' + Date.now(),
         role: 'model',
-        content:
-          err.message ||
-          'Sorry! I ran into an issue connecting to the AI Tutor. Please try again.',
+        content: fallbackText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isError: true,
       };
       setMessages((prev) => [...prev, errorMsg]);
+      if (ttsEnabled || isAudioFirst) {
+        speakText(fallbackText);
+      }
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   };
+  sendMessageRef.current = sendMessage;
 
   const handleActionClick = (actionType: TutorAction, lastAiMessage?: string) => {
     const topic = lastAiMessage || currentLesson?.title || 'this topic';

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   ArrowRight,
@@ -25,13 +25,17 @@ import {
   GraduationCap,
   ShieldCheck,
   AlertTriangle,
+  Wind,
 } from 'lucide-react';
 import { useProgress, getLearnerRank } from '../../hooks/useProgress';
 import { useAuth } from '../../hooks/useAuth';
+import { useAccessibility } from '../../hooks/useAccessibility';
 import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
 import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
 import { courses, lessons, defaultUser } from '../../data/mockData';
 import CompactThemeSelector from '../../components/CompactThemeSelector';
+import BreathingBreakModal from '../../components/BreathingBreakModal';
+import SignLanguageBuddy3D from '../../components/SignLanguageBuddy3D';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   Calculator,
@@ -72,15 +76,44 @@ const MOTIVATIONAL_QUOTES = [
 ];
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const { progress } = useProgress();
   const { user } = useAuth();
+  const { settings, updateSettings } = useAccessibility();
   const {
     isListening,
+    isSpeaking,
+    isThinking,
+    transcript,
+    error: voiceError,
     startListening,
     stopListening,
+    stopSpeaking,
+    speakFeedback,
     executeCommand,
     feedback: voiceFeedback,
   } = useVoiceNavigation();
+
+  const isBlindAudioMode = settings.experienceMode === 'blind-audio';
+  const isDeafVisualMode = settings.experienceMode === 'deaf-visual';
+  const isNeuroCalmMode = !isBlindAudioMode && !isDeafVisualMode;
+
+  const [calmFocusView, setCalmFocusView] = useState(false);
+  const [showBreakModal, setShowBreakModal] = useState(false);
+  const [activeSign, setActiveSign] = useState<string>('learn');
+  const [showSignBuddy3D, setShowSignBuddy3D] = useState(false);
+
+  const ISL_SIGNS = [
+    { id: 'hello', word: 'Hello', emoji: '👋', gesture: 'Bring both flat palms together gently at chest height with a warm bow (Namaste).' },
+    { id: 'learn', word: 'Learn', emoji: '📖', gesture: 'Place flat hand on open palm, then lift fingertips toward forehead.' },
+    { id: 'help', word: 'Help', emoji: '🙋', gesture: 'Place closed fist (thumb up) on open palm and lift both hands upward.' },
+    { id: 'question', word: 'Question', emoji: '❓', gesture: 'Trace a gentle question-mark curve in the air with your index finger.' },
+    { id: 'understand', word: 'Understand', emoji: '💡', gesture: 'Hold index finger near temple and flick it upright brightly with a nod.' },
+    { id: 'repeat', word: 'Repeat', emoji: '🔁', gesture: 'Arc curved right fingertips smoothly down into your open left palm.' },
+    { id: 'correct', word: 'Correct / Yes', emoji: '✅', gesture: 'Nod gently while tapping index finger upward in a crisp check motion.' },
+    { id: 'break', word: 'Take a Break', emoji: '🌿', gesture: 'Tap both flat palms lightly on shoulders and breathe out calmly.' },
+    { id: 'thanks', word: 'Great Job!', emoji: '👏', gesture: 'Wave both open hands cheerfully with a big smile (Deaf applause!).' },
+  ];
 
   // Quote State
   const [quoteIndex, setQuoteIndex] = useState(0);
@@ -102,71 +135,387 @@ export default function DashboardPage() {
   const continueLesson = lastLessonId ? lessons.find((l) => l.id === lastLessonId) : lessons[0];
   const continueCourse = continueLesson ? courses.find((c) => c.id === continueLesson.courseId) : courses[0];
 
+  const speakAudioDashboard = useCallback(() => {
+    const name = user?.name || defaultUser.name;
+    const msg = `Hi ${name}! Welcome to EchoVerse. Just speak naturally after the chime. You can say: Open my lessons, Start quiz, Explain math, or Help. What would you like to do, Champ?`;
+    speakFeedback(msg, true);
+  }, [user?.name, speakFeedback]);
+
+  // Quietly start listening ONCE when entering Sound Explorer (no unsolicited yapping!)
+  useEffect(() => {
+    if (!isBlindAudioMode) return;
+    const timer = window.setTimeout(() => {
+      startListening();
+    }, 350);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBlindAudioMode]);
+
+  // Voice actions + keyboard fallback in Sound Explorer
+  useEffect(() => {
+    if (!isBlindAudioMode) return;
+
+    const onVoiceAction = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'repeat' || detail?.action === 'help') {
+        e.preventDefault();
+        speakAudioDashboard();
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isListening) stopListening();
+        else startListening();
+      } else if (e.key === '1') {
+        e.preventDefault();
+        stopSpeaking();
+        navigate(`/student/lesson/${continueLesson?.id || 'math-1'}`);
+      } else if (e.key === '2') {
+        e.preventDefault();
+        stopSpeaking();
+        navigate('/student/ai-tutor');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        stopSpeaking();
+        navigate(`/student/quiz/${continueLesson?.quizId || continueCourse?.quizIds[0] || 'quiz-math-1'}`);
+      } else if (e.key === '4') {
+        e.preventDefault();
+        stopSpeaking();
+        navigate('/student/settings');
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        speakAudioDashboard();
+      }
+    };
+
+    window.addEventListener('bl-voice-action', onVoiceAction);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('bl-voice-action', onVoiceAction);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isBlindAudioMode, isListening, startListening, stopListening, stopSpeaking, navigate, continueLesson, continueCourse, speakAudioDashboard]);
+
+  // =========================================================================
+  // VERSION 1: BLIND AUDIO-FIRST LINEAR DASHBOARD (Zero visual clutter)
+  // =========================================================================
+  if (isBlindAudioMode) {
+    const liveXp = Math.max(progress.totalXp ?? 350, user?.totalPoints ?? 350);
+    const rank = getLearnerRank(liveXp);
+    const nextQuizId = continueLesson?.quizId || continueCourse?.quizIds[0] || 'quiz-math-1';
+
+    return (
+      <div className="max-w-2xl mx-auto space-y-6 animate-fade-in pb-12" role="region" aria-label="Audio-First Student Dashboard">
+        <div
+          className="rounded-3xl p-6 text-white shadow-xl border-2 border-amber-400/70 space-y-3"
+          style={{ background: 'linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4c1d95 100%)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
+              🎧 EchoVerse · Voice-First Learning
+            </span>
+            <span className="text-xs font-bold text-purple-200">
+              {rank.emoji} Lv.{rank.level} {rank.title} · {liveXp} XP
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-white">
+            Welcome back, {user?.name || defaultUser.name}!
+          </h1>
+          <p className="text-sm text-purple-100 leading-relaxed">
+            Just speak naturally after the chime — try <strong>&ldquo;Open my lessons&rdquo;</strong>, <strong>&ldquo;Explain math&rdquo;</strong>, <strong>&ldquo;Start quiz&rdquo;</strong>, or <strong>&ldquo;Help&rdquo;</strong>. Press <strong>Spacebar</strong> anytime to interrupt &amp; speak, or use keys <strong>1–4</strong>.
+          </p>
+          {/* Live Two-Way Voice Companion Status */}
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3 rounded-2xl bg-black/30 border border-white/20 text-xs sm:text-sm space-y-1"
+          >
+            <div className="font-black text-amber-300">
+              {isThinking
+                ? '✨ Thinking with Beyond Limits AI...'
+                : isListening
+                ? '🎙️ Listening — speak naturally now!'
+                : isSpeaking
+                ? '🔊 Speaking... (Press Spacebar or Esc to interrupt)'
+                : '🎧 Ready — press Spacebar or click Speak'}
+            </div>
+            {transcript && <p className="text-purple-100">You said: &ldquo;{transcript}&rdquo;</p>}
+            {voiceFeedback && <p className="text-emerald-200 font-semibold">{voiceFeedback}</p>}
+            {voiceError && <p className="text-rose-200 font-bold">{voiceError}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={isListening ? stopListening : startListening}
+              className="btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+            >
+              <Mic className="w-4 h-4" aria-hidden="true" />
+              <span>{isListening ? 'Listening... (Spacebar to Stop)' : 'Press Spacebar to Speak'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={speakAudioDashboard}
+              className="btn bg-white/15 hover:bg-white/25 text-white border border-white/30 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4 text-amber-300" aria-hidden="true" />
+              <span>Repeat Instructions (R)</span>
+            </button>
+          </div>
+        </div>
+
+        <nav aria-label="Quick numbered actions" className="space-y-3">
+          {[
+            {
+              key: '1',
+              title: `1. Continue Audio Lesson: ${continueLesson?.title || 'Understanding Numbers'}`,
+              desc: 'Sound-tone & keyboard interactive learning mission (no visual games).',
+              to: `/student/lesson/${continueLesson?.id || 'math-1'}`,
+            },
+            {
+              key: '2',
+              title: '2. Open AI Tutor (Voice & Spoken Replies)',
+              desc: 'Ask any question by voice and hear kind, quick answers aloud.',
+              to: '/student/ai-tutor',
+            },
+            {
+              key: '3',
+              title: '3. Take Audio Adaptive Quiz',
+              desc: 'Questions and choices read aloud automatically — answer with keys 1 to 4.',
+              to: `/student/quiz/${nextQuizId}`,
+            },
+            {
+              key: '4',
+              title: '4. Accessibility & Mode Settings',
+              desc: 'Adjust speech, text size, themes, or switch learning mode.',
+              to: '/student/settings',
+            },
+          ].map((item) => (
+            <Link
+              key={item.key}
+              to={item.to}
+              className="card card-interactive p-5 border-2 border-border hover:border-purple-500 flex items-center justify-between gap-4 no-underline"
+            >
+              <div>
+                <h2 className="text-base sm:text-lg font-black text-text">{item.title}</h2>
+                <p className="text-xs sm:text-sm text-text-light mt-0.5">{item.desc}</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-teal shrink-0" aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex flex-wrap justify-center gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => updateSettings({ experienceMode: 'deaf-visual', captions: true })}
+            className="btn btn-outline btn-sm text-xs font-bold"
+          >
+            🤟 Try LuminaSign
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ experienceMode: 'neuro-calm' })}
+            className="btn btn-outline btn-sm text-xs font-bold"
+          >
+            🌿 Try NeuroBloom
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const currentQuote = MOTIVATIONAL_QUOTES[quoteIndex];
+  const selectedSignObj = ISL_SIGNS.find((s) => s.id === activeSign) || ISL_SIGNS[0];
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
-      {/* ============================================================ */}
-      {/* 1. MOTIVATIONAL QUOTE BANNER — TIMES NEW ROMAN ITALIC        */}
-      {/* ============================================================ */}
-      <section
-        aria-label="Daily Motivational Inspiration"
-        className="relative overflow-hidden rounded-3xl p-6 sm:p-10 shadow-xl border border-purple-300/40"
-        style={{
-          background: 'linear-gradient(135deg, #2b0754 0%, #4a148c 50%, #6a1b9a 100%)',
-        }}
-      >
-        {/* Ambient Corner Sparkles (No Wave) */}
-        <div className="absolute top-4 right-6 pointer-events-none flex items-center gap-1.5 opacity-80">
-          <Sparkles className="w-6 h-6 text-amber-300 sparkle-icon" />
-          <Sparkles className="w-4 h-4 text-purple-200 sparkle-icon" style={{ animationDelay: '1s' }} />
-        </div>
-        <div className="absolute bottom-4 left-6 pointer-events-none opacity-60">
-          <Sparkles className="w-5 h-5 text-amber-200 sparkle-icon" style={{ animationDelay: '1.5s' }} />
-        </div>
+    <div className="space-y-5 animate-fade-in pb-10">
+      <BreathingBreakModal isOpen={showBreakModal} onClose={() => setShowBreakModal(false)} />
 
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex-1 space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-purple-100">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 sparkle-icon" />
-                {currentQuote.theme}
+      {/* ============================================================ */}
+      {/* 0. ACTIVE LEARNER SPACE BANNER (LuminaSign / NeuroBloom)     */}
+      {/* ============================================================ */}
+      {isDeafVisualMode ? (
+        <section
+          aria-label="LuminaSign Visual and Sign-First Mode"
+          className="rounded-2xl p-4 text-white shadow-lg border border-blue-400/60 space-y-3"
+          style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0369a1 100%)' }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
+                🤟 LuminaSign · Visual &amp; Sign-First
               </span>
-              <span className="text-xs text-purple-200 font-medium">Daily Inspiration for All Learners</span>
+              <h2 className="text-sm sm:text-base font-extrabold text-white">
+                Learn with your eyes, Champ — every step shines on screen ✨
+              </h2>
             </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => updateSettings({ experienceMode: 'blind-audio', screenReaderOptimized: true, textToSpeech: true })}
+                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer border border-white/25"
+              >
+                🎧 EchoVerse
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ experienceMode: 'neuro-calm' })}
+                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer border border-white/25"
+              >
+                🌿 NeuroBloom
+              </button>
+            </div>
+          </div>
 
-            {/* Quote in cursive / Times New Roman Italic */}
-            <div className="pt-2">
+          {/* Compact Interactive ISL Quick-Sign Bar */}
+          <div className="p-3 rounded-xl bg-black/30 border border-white/15 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 mr-1">
+                🤟 ISL Cues:
+              </span>
+              {ISL_SIGNS.map((sign) => (
+                <button
+                  key={sign.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSign(sign.id);
+                    setShowSignBuddy3D(true);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeSign === sign.id
+                    ? 'bg-amber-400 text-slate-950 shadow-sm'
+                    : 'bg-white/15 text-white hover:bg-white/25 border border-white/15'
+                    }`}
+                >
+                  {sign.emoji} {sign.word}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-blue-50 flex items-center gap-2 flex-1">
+                <span className="text-base shrink-0">{selectedSignObj.emoji}</span>
+                <span>
+                  <strong className="text-amber-300">{selectedSignObj.word}:</strong> {selectedSignObj.gesture}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSignBuddy3D((v) => !v)}
+                className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 cursor-pointer shadow-sm transition-colors"
+                title="Open Lumi 3D Sign Language Buddy"
+              >
+                {showSignBuddy3D ? '🤟 Hide 3D' : '🤟 Watch in 3D'}
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section
+          aria-label="ADHD and Autism Calm Gamified Controls"
+          className="rounded-3xl p-4 sm:p-5 border-2 border-emerald-400/60 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{ background: 'linear-gradient(135deg, #064e3b 0%, #047857 45%, #4c1d95 100%)' }}
+        >
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
+              🌿 NeuroBloom · Calm Focus &amp; Interactive Quests
+            </span>
+            <p className="text-xs sm:text-sm font-bold text-emerald-50">
+              Bite-sized missions at your own rhythm — take a breather anytime, Champ!
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowBreakModal(true)}
+              className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <Wind className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>🌿 Breathing Break</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCalmFocusView((v) => !v)}
+              aria-pressed={calmFocusView}
+              className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold cursor-pointer"
+            >
+              {calmFocusView ? '✨ Show Full Dashboard' : '🧘 Calm Focus View'}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateSettings({ experienceMode: 'blind-audio', screenReaderOptimized: true, textToSpeech: true })}
+              className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
+              title="Switch to EchoVerse (Voice-First)"
+              aria-label="Switch to EchoVerse, voice-first learning"
+            >
+              🎧
+            </button>
+            <button
+              type="button"
+              onClick={() => updateSettings({ experienceMode: 'deaf-visual', captions: true })}
+              className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
+              title="Switch to LuminaSign (Visual & Sign-First)"
+              aria-label="Switch to LuminaSign, visual and sign-first learning"
+            >
+              🤟
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ============================================================ */}
+      {/* 1. MOTIVATIONAL QUOTE BANNER — Hidden in ADHD Calm Focus View*/}
+      {/* ============================================================ */}
+      {!(isNeuroCalmMode && calmFocusView) && (
+        <section
+          aria-label="Daily Motivational Inspiration"
+          className="relative overflow-hidden rounded-2xl px-5 py-4 sm:px-6 sm:py-5 shadow-lg border border-purple-300/30"
+          style={{
+            background: 'linear-gradient(135deg, #2b0754 0%, #4a148c 50%, #6a1b9a 100%)',
+          }}
+        >
+          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-purple-100">
+                  <Sparkles className="w-3 h-3 text-amber-300 sparkle-icon" />
+                  {currentQuote.theme}
+                </span>
+                <span className="text-[11px] text-purple-200 font-medium">Daily Inspiration</span>
+              </div>
+
               <p
-                className="font-times-italic text-2xl sm:text-3xl lg:text-4xl text-white leading-relaxed font-normal tracking-wide drop-shadow-sm"
+                className="font-times-italic text-lg sm:text-xl lg:text-2xl text-white leading-snug font-normal tracking-wide"
                 style={{
                   fontFamily: "'Times New Roman', Times, 'Playfair Display', Georgia, serif",
                   fontStyle: 'italic',
-                  lineHeight: '1.5',
                 }}
               >
                 &ldquo;{currentQuote.quote}&rdquo;
               </p>
-              <p className="text-sm font-medium text-purple-200 mt-2 flex items-center gap-2">
-                <span className="w-6 h-0.5 bg-purple-300 rounded-full inline-block"></span>
+              <p className="text-xs font-medium text-purple-200 flex items-center gap-2">
+                <span className="w-4 h-0.5 bg-purple-300 rounded-full inline-block"></span>
                 <span>{currentQuote.author}</span>
               </p>
             </div>
-          </div>
 
-          {/* Shuffle button to discover another motivational quote */}
-          <div className="flex-shrink-0">
-            <button
-              onClick={nextQuote}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 font-semibold text-xs transition-all shadow-md cursor-pointer"
-              title="Read another inspiring thought"
-            >
-              <Shuffle className="w-4 h-4 text-purple-200" />
-              <span>Inspire Me Again</span>
-            </button>
+            {/* Shuffle button to discover another motivational quote */}
+            <div className="flex-shrink-0">
+              <button
+                onClick={nextQuote}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 font-semibold text-xs transition-all shadow-md cursor-pointer"
+                title="Read another inspiring thought"
+              >
+                <Shuffle className="w-4 h-4 text-purple-200" />
+                <span>Inspire Me Again</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ============================================================ */}
       {/* 1.5. VERIFICATION STATUS BANNER (IF PENDING)                 */}
@@ -194,10 +543,10 @@ export default function DashboardPage() {
                 {user.disabilityCategory === 'BLIND'
                   ? 'Blind (Voice First)'
                   : user.disabilityCategory === 'DEAF_HARD_OF_HEARING'
-                  ? 'Deaf (Captions & Visuals)'
-                  : user.disabilityCategory === 'NEURODIVERGENT'
-                  ? 'Neurodivergent'
-                  : user.disabilityCategory || 'Standard'}
+                    ? 'Deaf (Captions & Visuals)'
+                    : user.disabilityCategory === 'NEURODIVERGENT'
+                      ? 'Neurodivergent'
+                      : user.disabilityCategory || 'Standard'}
               </strong>
               . While our administration verifies your profile, you have complete access to the recommended foundational courses and sensory games below.
             </p>
@@ -208,47 +557,50 @@ export default function DashboardPage() {
       {/* ============================================================ */}
       {/* 2. LEARNER WELCOME & QUICK METRICS                           */}
       {/* ============================================================ */}
-      <section aria-labelledby="welcome-heading">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h1 id="welcome-heading" className="text-2xl sm:text-3xl font-extrabold text-text">
+      <section aria-labelledby="welcome-heading" className="space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 id="welcome-heading" className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight">
                 Welcome back, {user?.name || defaultUser.name}! 👋
               </h1>
               {user?.verificationStatus === 'VERIFIED' && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Verified Divyangjan</span>
                 </span>
               )}
             </div>
-            <p className="text-text-light text-sm">
+            <p className="text-text-light text-sm mt-0.5">
               Here is your personal space for lessons, creative art, and educational games.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              {(() => {
-                const liveXp = Math.max(progress.totalXp ?? 350, user?.totalPoints ?? 350);
-                const rank = getLearnerRank(liveXp);
-                return (
-                  <>
-                    <span className="badge badge-amber px-3 py-1.5 text-xs font-black shadow-xs">
-                      {rank.emoji} Lv.{rank.level} {rank.title}
-                    </span>
-                    <span className="badge badge-teal px-3 py-1.5 text-xs font-semibold shadow-xs">
-                      🔥 {progress.streakDays}-Day Streak
-                    </span>
-                    <span className="badge badge-lavender px-3 py-1.5 text-xs font-semibold shadow-xs">
-                      ⭐ {liveXp} XP
-                    </span>
-                  </>
-                );
-              })()}
-            </div>
-            {/* Cute, Compact Theme Selector Toolbar */}
+
+          {/* Compact Theme Selector Toolbar */}
+          <div className="flex-shrink-0">
             <CompactThemeSelector />
           </div>
+        </div>
+
+        {/* Horizontal Rank / Streak / XP Pills — never squished vertically */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(() => {
+            const liveXp = Math.max(progress.totalXp ?? 350, user?.totalPoints ?? 350);
+            const rank = getLearnerRank(liveXp);
+            return (
+              <>
+                <span className="badge badge-amber px-3 py-1 text-xs font-black shadow-xs whitespace-nowrap">
+                  {rank.emoji} Lv.{rank.level} {rank.title}
+                </span>
+                <span className="badge badge-teal px-3 py-1 text-xs font-semibold shadow-xs whitespace-nowrap">
+                  🔥 {progress.streakDays}-Day Streak
+                </span>
+                <span className="badge badge-lavender px-3 py-1 text-xs font-semibold shadow-xs whitespace-nowrap">
+                  ⭐ {liveXp} XP
+                </span>
+              </>
+            );
+          })()}
         </div>
       </section>
 
@@ -327,11 +679,10 @@ export default function DashboardPage() {
               role="tab"
               aria-selected={activeMetricTab === 'rhythm'}
               onClick={() => setActiveMetricTab('rhythm')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeMetricTab === 'rhythm'
-                  ? 'bg-white text-purple-900 shadow-xs font-bold'
-                  : 'text-text-light hover:text-text'
-              }`}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${activeMetricTab === 'rhythm'
+                ? 'bg-white text-purple-900 shadow-xs font-bold'
+                : 'text-text-light hover:text-text'
+                }`}
             >
               📅 Focus Rhythm
             </button>
@@ -339,11 +690,10 @@ export default function DashboardPage() {
               role="tab"
               aria-selected={activeMetricTab === 'galaxy'}
               onClick={() => setActiveMetricTab('galaxy')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeMetricTab === 'galaxy'
-                  ? 'bg-white text-purple-900 shadow-xs font-bold'
-                  : 'text-text-light hover:text-text'
-              }`}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${activeMetricTab === 'galaxy'
+                ? 'bg-white text-purple-900 shadow-xs font-bold'
+                : 'text-text-light hover:text-text'
+                }`}
             >
               🌌 Concept Confidence
             </button>
@@ -351,11 +701,10 @@ export default function DashboardPage() {
               role="tab"
               aria-selected={activeMetricTab === 'wins'}
               onClick={() => setActiveMetricTab('wins')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                activeMetricTab === 'wins'
-                  ? 'bg-white text-purple-900 shadow-xs font-bold'
-                  : 'text-text-light hover:text-text'
-              }`}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${activeMetricTab === 'wins'
+                ? 'bg-white text-purple-900 shadow-xs font-bold'
+                : 'text-text-light hover:text-text'
+                }`}
             >
               🏆 Cognitive Wins
             </button>
@@ -428,20 +777,18 @@ export default function DashboardPage() {
                       {/* Bar Track */}
                       <div className="w-full max-w-[42px] h-32 bg-purple-50 rounded-xl flex items-end p-1 overflow-hidden border border-purple-100">
                         <div
-                          className={`w-full rounded-lg transition-all duration-500 ${
-                            isToday
-                              ? 'bg-gradient-to-t from-purple-700 via-purple-600 to-fuchsia-500 shadow-md'
-                              : 'bg-gradient-to-t from-purple-500 to-purple-400 group-hover:from-purple-600 group-hover:to-purple-500'
-                          }`}
+                          className={`w-full rounded-lg transition-all duration-500 ${isToday
+                            ? 'bg-gradient-to-t from-purple-700 via-purple-600 to-fuchsia-500 shadow-md'
+                            : 'bg-gradient-to-t from-purple-500 to-purple-400 group-hover:from-purple-600 group-hover:to-purple-500'
+                            }`}
                           style={{ height: `${heightPercent}%` }}
                         />
                       </div>
 
                       {/* Day Label */}
                       <span
-                        className={`text-xs font-semibold ${
-                          isToday ? 'text-teal font-bold' : 'text-text-light'
-                        }`}
+                        className={`text-xs font-semibold ${isToday ? 'text-teal font-bold' : 'text-text-light'
+                          }`}
                       >
                         {item.day}
                       </span>
@@ -603,153 +950,154 @@ export default function DashboardPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 2.7. VOICE NAVIGATION COMMAND CENTER                         */}
+      {/* 2.7. VOICE NAVIGATION COMMAND CENTER (Hidden in Deaf & Calm) */}
       {/* ============================================================ */}
-      <section
-        aria-label="Voice Navigation Assistant"
-        className="card border-2 border-purple-400/50 bg-gradient-to-br from-[#240542] via-[#3a0c6d] to-[#1a0433] text-white p-6 sm:p-8 rounded-3xl shadow-xl relative overflow-hidden space-y-6"
-      >
-        {/* Ambient background sparkles & soundwaves */}
-        <div className="absolute top-4 right-6 pointer-events-none opacity-40">
-          <Sparkles className="w-8 h-8 text-amber-300 sparkle-icon" />
-        </div>
-        <div className="absolute bottom-3 right-12 pointer-events-none opacity-20">
-          <AudioWaveform className="w-20 h-20 text-purple-300" />
-        </div>
+      {!isDeafVisualMode && !calmFocusView && (
+        <section
+          aria-label="Voice Navigation Assistant"
+          className="card border-2 border-purple-400/50 bg-gradient-to-br from-[#240542] via-[#3a0c6d] to-[#1a0433] text-white p-6 sm:p-8 rounded-3xl shadow-xl relative overflow-hidden space-y-6"
+        >
+          {/* Ambient background sparkles & soundwaves */}
+          <div className="absolute top-4 right-6 pointer-events-none opacity-40">
+            <Sparkles className="w-8 h-8 text-amber-300 sparkle-icon" />
+          </div>
+          <div className="absolute bottom-3 right-12 pointer-events-none opacity-20">
+            <AudioWaveform className="w-20 h-20 text-purple-300" />
+          </div>
 
-        {/* Top Header Row with High-Visibility Mic Button & Action Title */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-center gap-5">
-            {/* Prominent High-Contrast Mic Button */}
-            <div className="flex flex-col items-center flex-shrink-0">
-              <button
-                onClick={isListening ? stopListening : startListening}
-                className={`w-18 h-18 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center transition-all cursor-pointer shadow-xl ${
-                  isListening
+          {/* Top Header Row with High-Visibility Mic Button & Action Title */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="flex items-center gap-5">
+              {/* Prominent High-Contrast Mic Button */}
+              <div className="flex flex-col items-center flex-shrink-0">
+                <button
+                  onClick={isListening ? stopListening : startListening}
+                  className={`w-18 h-18 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center transition-all cursor-pointer shadow-xl ${isListening
                     ? 'bg-gradient-to-tr from-pink-500 to-rose-500 text-white shadow-rose-500/50 ring-8 ring-pink-300 animate-pulse scale-105'
                     : 'bg-gradient-to-tr from-amber-400 via-amber-300 to-yellow-100 text-purple-950 shadow-amber-400/30 ring-4 ring-amber-300/40 hover:scale-105 active:scale-95'
-                }`}
-                aria-label={isListening ? 'Click to stop listening' : 'Click to activate voice navigation'}
-                title={isListening ? 'Listening... click to stop' : 'Tap to speak a voice command (or press Alt + V)'}
-              >
-                <Mic className="w-9 h-9 sm:w-10 sm:h-10 text-purple-950 stroke-[2.4]" />
-              </button>
-              <span className={`text-[11px] font-black uppercase tracking-wider mt-2 ${isListening ? 'text-pink-300 animate-pulse' : 'text-amber-300'}`}>
-                {isListening ? 'Listening...' : 'Tap to Speak'}
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-black text-xl sm:text-2xl text-white tracking-tight">
-                  Voice-Guided Navigation
-                </h3>
-                <span className="badge badge-teal text-xs font-bold uppercase tracking-wide px-2.5 py-0.5">
-                  🎙️ Hands-Free
-                </span>
-                <span className="badge badge-lavender text-xs font-bold px-2.5 py-0.5">
-                  ⌨️ Press Alt + V
+                    }`}
+                  aria-label={isListening ? 'Click to stop listening' : 'Click to activate voice navigation'}
+                  title={isListening ? 'Listening... click to stop' : 'Tap to speak a voice command (or press Alt + V)'}
+                >
+                  <Mic className="w-9 h-9 sm:w-10 sm:h-10 text-purple-950 stroke-[2.4]" />
+                </button>
+                <span className={`text-[11px] font-black uppercase tracking-wider mt-2 ${isListening ? 'text-pink-300 animate-pulse' : 'text-amber-300'}`}>
+                  {isListening ? 'Listening...' : 'Tap to Speak'}
                 </span>
               </div>
-              <p className="text-sm text-purple-200 font-medium max-w-xl leading-relaxed">
-                Empowered navigation for blind learners and hands-free study. Speak any command below to jump directly!
-              </p>
+
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-black text-xl sm:text-2xl text-white tracking-tight">
+                    Voice-Guided Navigation
+                  </h3>
+                  <span className="badge badge-teal text-xs font-bold uppercase tracking-wide px-2.5 py-0.5">
+                    🎙️ Hands-Free
+                  </span>
+                  <span className="badge badge-lavender text-xs font-bold px-2.5 py-0.5">
+                    ⌨️ Press Alt + V
+                  </span>
+                </div>
+                <p className="text-sm text-purple-200 font-medium max-w-xl leading-relaxed">
+                  Empowered navigation for blind learners and hands-free study. Speak any command below to jump directly!
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Hub Jump Buttons for Art & Games */}
+            <div className="flex items-center gap-3 sm:self-center flex-shrink-0">
+              <Link
+                to="/student/art"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 active:scale-95 text-white border border-purple-300/40 font-bold text-sm transition-all shadow-sm"
+                title="Open Art Ability Studio"
+              >
+                <Palette className="w-4 h-4 text-amber-300" />
+                <span>🎨 Art Studio</span>
+              </Link>
+              <Link
+                to="/student/games"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 active:scale-95 text-white border border-indigo-300/40 font-bold text-sm transition-all shadow-sm"
+                title="Open Sensory Games"
+              >
+                <Gamepad2 className="w-4 h-4 text-emerald-300" />
+                <span>🎮 Games</span>
+              </Link>
+              <Link
+                to="/student/opportunities"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 active:scale-95 text-white border border-amber-300/40 font-bold text-sm transition-all shadow-sm"
+                title="Open Govt Schemes & Jobs"
+              >
+                <Briefcase className="w-4 h-4 text-amber-300" />
+                <span>💼 Govt Schemes & Jobs</span>
+              </Link>
             </div>
           </div>
 
-          {/* Quick Hub Jump Buttons for Art & Games */}
-          <div className="flex items-center gap-3 sm:self-center flex-shrink-0">
-            <Link
-              to="/student/art"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 active:scale-95 text-white border border-purple-300/40 font-bold text-sm transition-all shadow-sm"
-              title="Open Art Ability Studio"
-            >
-              <Palette className="w-4 h-4 text-amber-300" />
-              <span>🎨 Art Studio</span>
-            </Link>
-            <Link
-              to="/student/games"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 active:scale-95 text-white border border-indigo-300/40 font-bold text-sm transition-all shadow-sm"
-              title="Open Sensory Games"
-            >
-              <Gamepad2 className="w-4 h-4 text-emerald-300" />
-              <span>🎮 Games</span>
-            </Link>
-            <Link
-              to="/student/opportunities"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 active:scale-95 text-white border border-amber-300/40 font-bold text-sm transition-all shadow-sm"
-              title="Open Govt Schemes & Jobs"
-            >
-              <Briefcase className="w-4 h-4 text-amber-300" />
-              <span>💼 Govt Schemes & Jobs</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* High-Visibility "SAY" Command Callout Box */}
-        <div className="bg-purple-950/80 border-2 border-amber-400/50 rounded-2xl p-4 sm:p-5 shadow-inner relative z-10 space-y-3.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-purple-800/70 pb-3">
-            <div className="flex items-center gap-2.5">
-              <Volume2 className="w-5 h-5 text-amber-300 animate-pulse flex-shrink-0" />
-              <span className="text-base sm:text-lg font-black text-amber-300 uppercase tracking-wide">
-                {isListening ? 'Listening to You Now...' : 'Say Aloud Any Command:'}
-              </span>
+          {/* High-Visibility "SAY" Command Callout Box */}
+          <div className="bg-purple-950/80 border-2 border-amber-400/50 rounded-2xl p-4 sm:p-5 shadow-inner relative z-10 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-purple-800/70 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Volume2 className="w-5 h-5 text-amber-300 animate-pulse flex-shrink-0" />
+                <span className="text-base sm:text-lg font-black text-amber-300 uppercase tracking-wide">
+                  {isListening ? 'Listening to You Now...' : 'Say Aloud Any Command:'}
+                </span>
+              </div>
+              {isListening ? (
+                <span className="text-sm font-bold text-pink-300 animate-pulse flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-pink-400 animate-ping inline-block"></span>
+                  Speak your destination now (e.g. &ldquo;Continue Learning&rdquo;)
+                </span>
+              ) : voiceFeedback ? (
+                <span className="text-sm font-bold text-emerald-300 bg-emerald-950/70 px-3 py-1 rounded-full border border-emerald-500/40">
+                  ✨ {voiceFeedback}
+                </span>
+              ) : (
+                <span className="text-xs font-semibold text-purple-200">
+                  Click any button or speak aloud into your microphone
+                </span>
+              )}
             </div>
-            {isListening ? (
-              <span className="text-sm font-bold text-pink-300 animate-pulse flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-pink-400 animate-ping inline-block"></span>
-                Speak your destination now (e.g. &ldquo;Continue Learning&rdquo;)
-              </span>
-            ) : voiceFeedback ? (
-              <span className="text-sm font-bold text-emerald-300 bg-emerald-950/70 px-3 py-1 rounded-full border border-emerald-500/40">
-                ✨ {voiceFeedback}
-              </span>
-            ) : (
-              <span className="text-xs font-semibold text-purple-200">
-                Click any button or speak aloud into your microphone
-              </span>
-            )}
-          </div>
 
-          {/* Bold, prominent Voice Commands list */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 pt-1">
-            {[
-              { label: 'Learn Courses', icon: BookOpen, phrase: 'i wanna learn course today', hint: 'Interactive subject picker' },
-              { label: 'Math Lessons', icon: Calculator, phrase: 'i wanna learn math today', hint: 'Understanding Numbers' },
-              { label: 'Science World', icon: FlaskConical, phrase: 'i wanna learn science today', hint: 'Our Planet Earth' },
-              { label: 'Sensory Games', icon: Gamepad2, phrase: 'games', hint: 'Memory & Sound Chimes' },
-              { label: 'Govt Schemes', icon: Briefcase, phrase: 'jobs', hint: '4% quota & ADIP aids' },
-              { label: 'Continue Lesson', icon: Play, phrase: 'continue learning', hint: 'Resume active lesson' },
-              { label: 'Where Am I?', icon: Compass, phrase: 'where am i', hint: 'Spoken orientation' },
-            ].map((cmd) => {
-              const CmdIcon = cmd.icon;
-              return (
-                <button
-                  key={cmd.phrase}
-                  onClick={() => executeCommand(cmd.phrase)}
-                  className="p-3.5 rounded-xl bg-white text-purple-950 hover:bg-amber-300 hover:text-purple-950 active:scale-95 transition-all text-left shadow-md border-2 border-purple-200/60 cursor-pointer group flex flex-col justify-between gap-1.5"
-                  title={`Click or say: "${cmd.phrase}"`}
-                >
-                  <div className="flex items-center justify-between">
-                    <CmdIcon className="w-5 h-5 text-purple-700 group-hover:text-purple-950 transition-colors" />
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 uppercase tracking-wider">
-                      Say
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-black text-sm block leading-snug group-hover:text-purple-950">
-                      &ldquo;{cmd.label}&rdquo;
-                    </span>
-                    <span className="text-[11px] text-purple-700 block font-medium mt-0.5">
-                      {cmd.hint}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            {/* Bold, prominent Voice Commands list */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 pt-1">
+              {[
+                { label: 'Learn Courses', icon: BookOpen, phrase: 'i wanna learn course today', hint: 'Interactive subject picker' },
+                { label: 'Math Lessons', icon: Calculator, phrase: 'i wanna learn math today', hint: 'Understanding Numbers' },
+                { label: 'Science World', icon: FlaskConical, phrase: 'i wanna learn science today', hint: 'Our Planet Earth' },
+                { label: 'Sensory Games', icon: Gamepad2, phrase: 'games', hint: 'Memory & Sound Chimes' },
+                { label: 'Govt Schemes', icon: Briefcase, phrase: 'jobs', hint: '4% quota & ADIP aids' },
+                { label: 'Continue Lesson', icon: Play, phrase: 'continue learning', hint: 'Resume active lesson' },
+                { label: 'Where Am I?', icon: Compass, phrase: 'where am i', hint: 'Spoken orientation' },
+              ].map((cmd) => {
+                const CmdIcon = cmd.icon;
+                return (
+                  <button
+                    key={cmd.phrase}
+                    onClick={() => executeCommand(cmd.phrase)}
+                    className="p-3.5 rounded-xl bg-white text-purple-950 hover:bg-amber-300 hover:text-purple-950 active:scale-95 transition-all text-left shadow-md border-2 border-purple-200/60 cursor-pointer group flex flex-col justify-between gap-1.5"
+                    title={`Click or say: "${cmd.phrase}"`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <CmdIcon className="w-5 h-5 text-purple-700 group-hover:text-purple-950 transition-colors" />
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 uppercase tracking-wider">
+                        Say
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-black text-sm block leading-snug group-hover:text-purple-950">
+                        &ldquo;{cmd.label}&rdquo;
+                      </span>
+                      <span className="text-[11px] text-purple-700 block font-medium mt-0.5">
+                        {cmd.hint}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ============================================================ */}
       {/* 2.8. AGE & EDUCATION RECOMMENDED COURSES SHELF               */}
@@ -1050,6 +1398,14 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+      {/* Pop-up 3D Sign Language Buddy (Lumi) for LuminaSign */}
+      <SignLanguageBuddy3D
+        isOpen={isDeafVisualMode && showSignBuddy3D}
+        onClose={() => setShowSignBuddy3D(false)}
+        signs={ISL_SIGNS}
+        activeSignId={activeSign}
+        onSelectSign={(id) => setActiveSign(id)}
+      />
     </div>
   );
 }

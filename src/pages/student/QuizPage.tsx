@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import { quizzes, courses } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
+import { useAccessibility } from '../../hooks/useAccessibility';
 import type { QuizAttempt, QuizQuestion } from '../../types';
 import { generateRecommendations, getRecommendationMeta } from '../../services/recommendationService';
 import { playEarcon } from '../../context/VoiceNavigationContext';
+import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
 import BreathingBreakModal from '../../components/BreathingBreakModal';
 import { ADAPTIVE_BONUS_QUESTIONS, getAdaptiveScaffoldTip } from '../../data/adaptiveChallengeBank';
 import { api } from '../../services/apiClient';
@@ -28,6 +30,9 @@ type QuizState = 'taking' | 'reviewing' | 'results';
 export default function QuizPage() {
   const { id } = useParams<{ id: string }>();
   const { progress, submitQuizAttempt, awardXp } = useProgress();
+  const { settings } = useAccessibility();
+  const { speakFeedback, isListening, startListening, stopListening } = useVoiceNavigation();
+  const isSoundExplorer = settings.experienceMode === 'blind-audio';
 
   const quiz = useMemo(() => quizzes.find((q) => q.id === id), [id]);
   const course = useMemo(
@@ -60,6 +65,80 @@ export default function QuizPage() {
     setState('taking');
     setAttempt(null);
   }, [quiz]);
+
+  // Sound Explorer Audio-First Quiz: unified two-way turn-taking (zero overlap!) + voice & keyboard answers
+  useEffect(() => {
+    if (!isSoundExplorer || !quiz || state !== 'taking') return;
+    const q = activeQuestions[currentQ];
+    if (!q) return;
+
+    const speakQuestion = () => {
+      const opts = q.options.map((o, idx) => `Option ${idx + 1}: ${o.text}`).join('. ');
+      const text = `Question ${currentQ + 1} of ${activeQuestions.length}. ${q.text}. ${opts}. Say your option number, or say Repeat or Help.`;
+      speakFeedback(text, true);
+    };
+
+    const timer = window.setTimeout(speakQuestion, 350);
+
+    const onVoiceAction = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail?.action) return;
+
+      if (detail.action === 'repeat') {
+        e.preventDefault();
+        speakQuestion();
+      } else if (detail.action === 'help') {
+        e.preventDefault();
+        speakFeedback('Say Option 1, Option 2, Option 3, or Option 4 to answer. Say Repeat to hear the question again, or Next to continue.', true);
+      } else if (detail.action === 'option' && !showExplanation && typeof detail.index === 'number') {
+        const btn = document.querySelector<HTMLButtonElement>(`[data-quiz-opt-idx="${detail.index}"]`);
+        if (btn) {
+          e.preventDefault();
+          btn.click();
+        }
+      } else if (detail.action === 'next' && showExplanation) {
+        const nextBtn = document.querySelector<HTMLButtonElement>('[data-quiz-next-btn="true"]');
+        if (nextBtn) {
+          e.preventDefault();
+          nextBtn.click();
+        }
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isListening) stopListening();
+        else startListening();
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        speakQuestion();
+      } else if (!showExplanation && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const opt = q.options[idx];
+        if (opt) {
+          e.preventDefault();
+          const btn = document.querySelector<HTMLButtonElement>(`[data-quiz-opt-idx="${idx}"]`);
+          btn?.click();
+        }
+      } else if (showExplanation && e.key === 'Enter') {
+        e.preventDefault();
+        const nextBtn = document.querySelector<HTMLButtonElement>('[data-quiz-next-btn="true"]');
+        nextBtn?.click();
+      }
+    };
+
+    window.addEventListener('bl-voice-action', onVoiceAction);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('bl-voice-action', onVoiceAction);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isSoundExplorer, quiz, state, activeQuestions, currentQ, showExplanation, speakFeedback, isListening, startListening, stopListening]);
 
   if (!quiz || !course) {
     return (
@@ -105,6 +184,12 @@ export default function QuizPage() {
       setStreak(0);
       setAdaptiveMode('support');
     }
+
+    // Speak feedback aloud via unified VoiceNavigationContext (and auto-listen for "Next"!)
+    if (isSoundExplorer && question) {
+      const spoken = `${correctNow ? 'Spot on, Champ!' : 'Good try, Champ!'} ${question.explanation} Say Next or press Enter to continue.`;
+      speakFeedback(spoken, true);
+    }
   };
 
   const nextQuestion = () => {
@@ -143,7 +228,7 @@ export default function QuizPage() {
 
     submitQuizAttempt(quizAttempt);
     // Persist attempt asynchronously to Spring Boot backend when logged in
-    api.submitQuiz(quiz.id, answers).catch(() => {});
+    api.submitQuiz(quiz.id, answers).catch(() => { });
     setAttempt(quizAttempt);
     setState('results');
   };
@@ -186,9 +271,8 @@ export default function QuizPage() {
         {/* Score Card */}
         <div className="card text-center p-8">
           <div
-            className={`inline-flex items-center justify-center w-20 h-20 rounded-full mb-4 ${
-              passed ? 'bg-green-50' : 'bg-amber-50'
-            }`}
+            className={`inline-flex items-center justify-center w-20 h-20 rounded-full mb-4 ${passed ? 'bg-green-50' : 'bg-amber-50'
+              }`}
           >
             {passed ? (
               <CheckCircle2 className="w-10 h-10 text-success" aria-hidden="true" />
@@ -241,18 +325,17 @@ export default function QuizPage() {
                 {percentage < 60
                   ? 'Adaptive Tier: Foundational Scaffolding'
                   : percentage < 80
-                  ? 'Adaptive Tier: Steady Progression'
-                  : 'Adaptive Tier: Accelerated Mastery'}
+                    ? 'Adaptive Tier: Steady Progression'
+                    : 'Adaptive Tier: Accelerated Mastery'}
               </h2>
             </div>
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold self-start sm:self-auto ${
-                percentage < 60
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                  : percentage < 80
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold self-start sm:self-auto ${percentage < 60
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                : percentage < 80
                   ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
                   : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-              }`}
+                }`}
             >
               {percentage < 60 ? (
                 <>
@@ -274,8 +357,8 @@ export default function QuizPage() {
             {percentage < 60
               ? `Great effort, Champ! Our adaptive engine analyzed your answers in ${course.title} and adjusted your path to Foundational Scaffolding — giving you hands-on practice and extra visual hints so you can master these concepts stress-free.`
               : percentage < 80
-              ? `Awesome progress, Champ! The adaptive engine verified steady mastery in ${course.title}. Your learning path is calibrated at Steady Progression with targeted review recommendations below.`
-              : `Unstoppable, Champ! You achieved 80%+ mastery in ${course.title}. The adaptive engine has accelerated your curriculum and unlocked your next challenge modules!`}
+                ? `Awesome progress, Champ! The adaptive engine verified steady mastery in ${course.title}. Your learning path is calibrated at Steady Progression with targeted review recommendations below.`
+                : `Unstoppable, Champ! You achieved 80%+ mastery in ${course.title}. The adaptive engine has accelerated your curriculum and unlocked your next challenge modules!`}
           </p>
 
           {/* Real-time topic calibration summary */}
@@ -559,8 +642,8 @@ export default function QuizPage() {
             {adaptiveMode === 'accelerated'
               ? 'Adaptive Pace: 🚀 Accelerated Mastery'
               : adaptiveMode === 'support'
-              ? 'Adaptive Pace: 🌱 Extra Hints Active'
-              : 'Adaptive Pace: ⚡ Steady Flow'}
+                ? 'Adaptive Pace: 🌱 Extra Hints Active'
+                : 'Adaptive Pace: ⚡ Steady Flow'}
           </span>
           {streak > 0 && (
             <span className="badge badge-amber text-xs font-black">
@@ -641,7 +724,7 @@ export default function QuizPage() {
             const hasImageOptions = question.options.some((opt) => opt.image);
             return (
               <div className={hasImageOptions ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-3'}>
-                {question.options.map((option) => {
+                {question.options.map((option, optIdx) => {
                   const isSelected = selectedAnswer === option.id;
                   const isCorrectOpt = option.id === question.correctOptionId;
 
@@ -663,6 +746,7 @@ export default function QuizPage() {
                       <button
                         key={option.id}
                         type="button"
+                        data-quiz-opt-idx={optIdx}
                         className={`w-full text-left p-3 rounded-xl border-2 transition-all flex flex-col justify-between ${optStyle}`}
                         onClick={() => selectAnswer(question.id, option.id)}
                         disabled={showExplanation}
@@ -680,15 +764,14 @@ export default function QuizPage() {
                         )}
                         <div className="flex items-center gap-2.5 w-full">
                           <span
-                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                              showExplanation && isCorrectOpt
-                                ? 'border-success bg-success text-white'
-                                : showExplanation && isSelected
-                                  ? 'border-error bg-error text-white'
-                                  : isSelected
-                                    ? 'border-teal bg-teal text-white'
-                                    : 'border-border'
-                            }`}
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${showExplanation && isCorrectOpt
+                              ? 'border-success bg-success text-white'
+                              : showExplanation && isSelected
+                                ? 'border-error bg-error text-white'
+                                : isSelected
+                                  ? 'border-teal bg-teal text-white'
+                                  : 'border-border'
+                              }`}
                           >
                             {showExplanation && isCorrectOpt && (
                               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -714,21 +797,21 @@ export default function QuizPage() {
                     <button
                       key={option.id}
                       type="button"
+                      data-quiz-opt-idx={optIdx}
                       className={`w-full text-left p-4 rounded-xl border-2 transition-all ${optStyle} flex items-center gap-3`}
                       onClick={() => selectAnswer(question.id, option.id)}
                       disabled={showExplanation}
                       aria-pressed={isSelected}
                     >
                       <span
-                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                          showExplanation && isCorrectOpt
-                            ? 'border-success bg-success text-white'
-                            : showExplanation && isSelected
-                              ? 'border-error bg-error text-white'
-                              : isSelected
-                                ? 'border-teal bg-teal text-white'
-                                : 'border-border'
-                        }`}
+                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${showExplanation && isCorrectOpt
+                          ? 'border-success bg-success text-white'
+                          : showExplanation && isSelected
+                            ? 'border-error bg-error text-white'
+                            : isSelected
+                              ? 'border-teal bg-teal text-white'
+                              : 'border-border'
+                          }`}
                       >
                         {showExplanation && isCorrectOpt && (
                           <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -754,9 +837,8 @@ export default function QuizPage() {
         {/* Feedback & Step-by-Step Guidance */}
         {showExplanation && (
           <div
-            className={`mt-5 p-4 rounded-xl ${
-              isCorrect ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'
-            } animate-fade-in`}
+            className={`mt-5 p-4 rounded-xl ${isCorrect ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'
+              } animate-fade-in`}
             role="alert"
           >
             <p className={`font-extrabold text-sm mb-1 ${isCorrect ? 'text-emerald-950' : 'text-amber-950'}`}>
@@ -817,7 +899,7 @@ export default function QuizPage() {
       {/* Navigation */}
       {showExplanation && (
         <div className="flex justify-end">
-          <button className="btn btn-primary" onClick={nextQuestion}>
+          <button data-quiz-next-btn="true" className="btn btn-primary" onClick={nextQuestion}>
             {currentQ < totalQuestions - 1 ? 'Next Question' : 'See Results'}
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>

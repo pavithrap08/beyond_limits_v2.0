@@ -169,9 +169,11 @@ export interface AdaptiveProfile {
 // ---- Accessibility Settings ----
 
 export type AppTheme = 'morning-sun' | 'dreamy-night' | 'monochrome-mind';
+export type ExperienceMode = 'neuro-calm' | 'blind-audio' | 'deaf-visual';
 
 export interface AccessibilitySettings {
   theme?: AppTheme;
+  experienceMode?: ExperienceMode;
   textSize: 'default' | 'large' | 'extra-large';
   highContrast: boolean;
   reducedMotion: boolean;

@@ -10,8 +10,10 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useProgress } from '../hooks/useProgress';
 import { lessons } from '../data/mockData';
+import { api } from '../services/apiClient';
 import {
   matchVoiceIntent,
+  normalizeSpokenText,
   type DialogueState,
 } from '../utils/voiceIntentMatcher';
 
@@ -32,6 +34,7 @@ export interface VoiceCommandRule {
 export interface VoiceContextValue {
   isListening: boolean;
   isSpeaking: boolean;
+  isThinking: boolean;
   transcript: string;
   feedback: string | null;
   error: string | null;
@@ -39,6 +42,7 @@ export interface VoiceContextValue {
   dialogueState: DialogueState;
   startListening: () => void;
   stopListening: () => void;
+  stopSpeaking: () => void;
   executeCommand: (spokenText: string) => boolean;
   speakFeedback: (text: string, autoListenAfter?: boolean) => void;
   resetDialogue: () => void;
@@ -47,9 +51,12 @@ export interface VoiceContextValue {
 
 const VoiceNavigationContext = createContext<VoiceContextValue | null>(null);
 
-// Audio Chimes via Web Audio API
+// Audio Chimes via Web Audio API (automatically silenced in Deaf Visual-First Mode)
 export function playEarcon(type: 'listening' | 'recognized' | 'error') {
   try {
+    if (typeof document !== 'undefined' && document.body.classList.contains('mode-deaf-visual')) {
+      return;
+    }
     const win = window as unknown as IWindow;
     const AudioContextClass = win.AudioContext || win.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -104,6 +111,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
 
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +125,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
   const lastSpokenAssistantTextRef = useRef<string>('');
   const isManuallyStoppedRef = useRef<boolean>(false);
   const silenceTimerRef = useRef<any>(null);
+  const autoListenTimerRef = useRef<any>(null);
 
   // Persist utterance to prevent Chrome garbage-collection speech-drop bug
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -134,12 +143,30 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
     setDialogueState('idle');
   }, []);
 
+  // Immediately stop any app audio playback (barge-in / Esc / Pause)
+  const stopSpeaking = useCallback(() => {
+    if (autoListenTimerRef.current) {
+      clearTimeout(autoListenTimerRef.current);
+      autoListenTimerRef.current = null;
+    }
+    isSpeakingRef.current = false;
+    setIsSpeaking(false);
+    currentUtteranceRef.current = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
   // Stop listening cleanly
   const stopListening = useCallback(() => {
     isManuallyStoppedRef.current = true;
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
+    }
+    if (autoListenTimerRef.current) {
+      clearTimeout(autoListenTimerRef.current);
+      autoListenTimerRef.current = null;
     }
     if (recognitionRef.current) {
       try {
@@ -151,16 +178,20 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
     setIsListening(false);
   }, []);
 
-  // Start listening helper with echo guard
+  // Start listening helper with INSTANT BARGE-IN (stops app speech so user is never blocked!)
   const startListening = useCallback(() => {
-    // If assistant is currently talking, do NOT start listening to avoid self-echoing!
-    if (isSpeakingRef.current) {
-      return;
+    // Cancel any ongoing app speech immediately so user can interrupt anytime without overlap
+    if (isSpeakingRef.current || (typeof window !== 'undefined' && window.speechSynthesis?.speaking)) {
+      stopSpeaking();
     }
 
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
+    }
+    if (autoListenTimerRef.current) {
+      clearTimeout(autoListenTimerRef.current);
+      autoListenTimerRef.current = null;
     }
 
     isManuallyStoppedRef.current = false;
@@ -172,18 +203,18 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
     if (recognitionRef.current) {
       try {
         recognitionRef.current.start();
-      } catch (err: any) {
+      } catch {
         try {
           recognitionRef.current.abort();
           setTimeout(() => {
-            if (!isSpeakingRef.current) {
+            if (!isSpeakingRef.current && !isManuallyStoppedRef.current) {
               try {
                 recognitionRef.current?.start();
               } catch {
                 setIsListening(false);
               }
             }
-          }, 150);
+          }, 160);
         } catch {
           setIsListening(false);
         }
@@ -192,16 +223,28 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
       setError('Voice recognition is not supported in this browser. Try Chrome or Edge.');
       setIsListening(false);
     }
-  }, []);
+  }, [stopSpeaking]);
 
-  // TTS with strict acoustic self-echo cancellation and no infinite loops
+  // Unified half-duplex TTS: ALWAYS pauses mic before speaking, and auto-rearms mic cleanly after!
   const speakFeedback = useCallback(
     (text: string, autoListenAfter: boolean = false) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         return;
       }
+      if (document.body.classList.contains('mode-deaf-visual')) {
+        return;
+      }
 
-      // Stop recognition immediately while assistant is speaking
+      if (autoListenTimerRef.current) {
+        clearTimeout(autoListenTimerRef.current);
+        autoListenTimerRef.current = null;
+      }
+      if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+      }
+
+      // Stop recognition immediately while assistant is speaking (zero overlap!)
       isSpeakingRef.current = true;
       setIsSpeaking(true);
       lastSpokenAssistantTextRef.current = text.toLowerCase().trim();
@@ -238,14 +281,13 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         lastSpeechEndTimeRef.current = Date.now();
         currentUtteranceRef.current = null;
 
-        // ONLY auto-listen if a question was explicitly asked (e.g., "What subject would you like to learn?"),
-        // and wait a safe 600ms buffer so room acoustic echo finishes completely!
+        // Safe 550ms acoustic echo buffer before opening mic for the student's turn
         if (autoListenAfter && !isManuallyStoppedRef.current) {
-          setTimeout(() => {
+          autoListenTimerRef.current = setTimeout(() => {
             if (!isSpeakingRef.current && !isManuallyStoppedRef.current) {
               startListening();
             }
-          }, 600);
+          }, 550);
         }
       };
 
@@ -261,24 +303,137 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
     [startListening]
   );
 
-  // Execute spoken command with pattern matching & multi-turn dialogue
+  // Clean Markdown for clear spoken TTS output (keep full explanation, no abrupt cutoffs)
+  const stripMarkdownForSpeech = (md: string) =>
+    md
+      .replace(/```[\s\S]*?```/g, ' code example ')
+      .replace(/[*_`#>~[\]()]/g, ' ')
+      .replace(/\n+/g, '. ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 1200);
+
+  // Execute spoken command:
+  // Layer 1: In-page active audio controls (repeat, pause, next, skip, back, help, add, share, options 1-4)
+  // Layer 2: Reliable local route & dialogue matcher
+  // Layer 3: Google Gemini AI natural-language companion fallback
   const executeCommand = useCallback(
     (spokenText: string): boolean => {
       const now = Date.now();
+      const isSoundExplorer = document.body.classList.contains('mode-blind-audio');
 
-      // ECHO CANCELLATION GUARD:
-      // If received within 750ms of assistant speaking, discard it as speaker bleed
-      if (now - lastSpeechEndTimeRef.current < 750) {
+      // ECHO CANCELLATION GUARD (500ms buffer after app finishes speaking)
+      if (now - lastSpeechEndTimeRef.current < 500) {
         return false;
       }
 
-      // If the heard words match what the assistant just spoke, discard it to prevent feedback loops
-      const cleanHeard = spokenText.toLowerCase().trim();
+      const cleanHeard = normalizeSpokenText(spokenText);
       const lastSpoken = lastSpokenAssistantTextRef.current;
-      if (lastSpoken && cleanHeard.length > 4 && lastSpoken.includes(cleanHeard)) {
+      if (lastSpoken && cleanHeard.length > 8 && lastSpoken.includes(cleanHeard)) {
         return false;
       }
 
+      // ---- LAYER 1: Universal Audio Controls & Active Mission/Quiz Commands ----
+      if (/^(?:pause|stop|quiet|be quiet|silence|shut up|cancel)$/i.test(cleanHeard)) {
+        stopSpeaking();
+        stopListening();
+        setFeedback('Paused. Press Spacebar or click the microphone whenever you are ready.');
+        return true;
+      }
+
+      // Instant "AI" / "Tutor Mode" voice trigger from anywhere in the app!
+      if (/^(?:ai|a i|hey ai|ai tutor|open ai|open ai tutor|tutor|tutor mode|start tutor|turn on tutor)$/i.test(cleanHeard)) {
+        playEarcon('recognized');
+        const intro = 'Tutor mode ON, Champ! Ask any doubt or tell me any topic you want me to teach you.';
+        setFeedback(intro);
+        if (location.pathname !== '/student/ai-tutor') {
+          navigate('/student/ai-tutor?voiceTutor=1');
+        } else {
+          window.dispatchEvent(new CustomEvent('bl-tutor-mode-on'));
+        }
+        // Let AiTutorPage's dedicated conversational mic take over cleanly after intro finishes
+        speakFeedback(intro, false);
+        return true;
+      }
+
+      const dispatchVoiceAction = (action: string, extra?: Record<string, any>): boolean => {
+        const evt = new CustomEvent('bl-voice-action', {
+          detail: { action, ...extra },
+          cancelable: true,
+        });
+        window.dispatchEvent(evt);
+        // Handlers call e.preventDefault() to signal they handled the action!
+        return evt.defaultPrevented;
+      };
+
+      if (/(?:repeat|say again|say that again|hear again|pardon|what did you say)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('repeat')) {
+          setFeedback('Repeating instructions...');
+          return true;
+        }
+      }
+
+      if (/(?:next|skip|move on|continue|forward|next question|next step|next activity)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('next')) {
+          setFeedback('Moving to next step...');
+          return true;
+        }
+      }
+
+      if (/(?:go back|previous|back|last section|previous section)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('back')) {
+          setFeedback('Going back...');
+          return true;
+        }
+        navigate(-1);
+        speakFeedback('Going back to the previous page, Champ.', isSoundExplorer);
+        return true;
+      }
+
+      if (/^(?:help|help me|i need help|what can i say|stuck|options)$/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('help')) {
+          setFeedback('Reading help options...');
+          return true;
+        }
+        const helpMsg =
+          'Here is what you can say, Champ: Open my lessons, Start quiz, Repeat, Skip, Go back, Pause, or ask me to explain any topic like photosynthesis!';
+        setFeedback(helpMsg);
+        speakFeedback(helpMsg, true);
+        return true;
+      }
+
+      // Active Mission math voice triggers ("add one", "plus one", "share slice", "minus one")
+      if (/(?:add\s*(?:one|1|apple|more)|plus\s*(?:one|1)|more\s*apple)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('add')) {
+          setFeedback('Adding 1...');
+          return true;
+        }
+      }
+      if (/(?:minus\s*(?:one|1)|subtract|take\s*away|share\s*(?:one|1|a)?\s*slice|eat\s*(?:one|1|a)?\s*slice|remove)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('remove')) {
+          setFeedback('Sharing 1...');
+          return true;
+        }
+      }
+
+      // Active Quiz / Mission spoken answer choices ("option 1", "two", "answer b", etc.)
+      const optMatch = cleanHeard.match(/(?:option|choice|answer|number|press)?\s*(1|2|3|4|one|two|three|four|first|second|third|fourth|a|b|c|d)$/i);
+      if (optMatch) {
+        const token = optMatch[1].toLowerCase();
+        const map: Record<string, number> = {
+          '1': 0, one: 0, first: 0, a: 0,
+          '2': 1, two: 1, second: 1, b: 1,
+          '3': 2, three: 2, third: 2, c: 2,
+          '4': 3, four: 3, fourth: 3, d: 3,
+        };
+        const idx = map[token];
+        if (idx !== undefined && dispatchVoiceAction('option', { index: idx })) {
+          setFeedback(`Selected option ${idx + 1}`);
+          return true;
+        }
+      }
+
+      // ---- LAYER 2: Reliable Local Navigation & Dialogue Matcher ----
       const match = matchVoiceIntent(
         spokenText,
         dialogueStateRef.current,
@@ -293,7 +448,6 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         playEarcon('recognized');
         setFeedback(match.feedbackText);
 
-        // Dispatch custom event if defined (e.g., in-lesson read aloud, game selection, opportunities filter)
         if (match.customEvent) {
           window.dispatchEvent(
             new CustomEvent(match.customEvent.name, {
@@ -302,32 +456,67 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        // Navigate if destination path is specified
         if (match.destinationPath) {
           const isNavigatingToNewPage = location.pathname !== match.destinationPath;
-
           if (isNavigatingToNewPage) {
             navigate(match.destinationPath);
           }
-
-          // Spoken feedback with hands-free auto-rearm ONLY if assistant asked a question
-          speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? false);
+          // In Sound Explorer, let the destination page speak its own orientation if navigating,
+          // otherwise speak response and re-arm listening cleanly
+          if (!isNavigatingToNewPage || !isSoundExplorer) {
+            speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? isSoundExplorer);
+          }
         } else if (match.spokenResponse) {
-          speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? false);
+          speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? isSoundExplorer);
         }
-
         return true;
-      } else {
-        playEarcon('error');
-        setFeedback(match.feedbackText);
-        speakFeedback(match.spokenResponse, false);
-        return false;
       }
+
+      // ---- LAYER 3: Google Gemini AI Natural-Language Companion Fallback ----
+      // Handles natural questions like "Explain this lesson", "What is addition?", "I'm confused"
+      setIsThinking(true);
+      setFeedback(`Asking Beyond Limits AI: "${spokenText}"...`);
+      playEarcon('listening');
+
+      const lessonIdMatch = location.pathname.match(/\/student\/lesson\/([^/]+)/);
+      const activeLessonObj = lessonIdMatch ? lessons.find((l) => l.id === lessonIdMatch[1]) : continueLesson;
+
+      api
+        .tutorChat({
+          userMessage: `${spokenText} (Reply in 2 short, warm spoken sentences for a visually impaired student, no markdown symbols.)`,
+          conversationHistory: [],
+          learningMode: 'EASY',
+          lessonTitle: activeLessonObj?.title,
+        })
+        .then((res) => {
+          const spokenReply = stripMarkdownForSpeech(
+            res.aiMessage || 'Great question, Champ! Say Open my lessons, Start quiz, or Help anytime.'
+          );
+          setFeedback(spokenReply);
+          playEarcon('recognized');
+          speakFeedback(spokenReply, true);
+        })
+        .catch(() => {
+          const fallbackMsg =
+            'I did not quite catch that, Champ. You can say: Open my lessons, Start quiz, Repeat, Skip, or Help.';
+          setFeedback(fallbackMsg);
+          playEarcon('error');
+          speakFeedback(fallbackMsg, isSoundExplorer);
+        })
+        .finally(() => {
+          setIsThinking(false);
+        });
+
+      return true;
     },
-    [location.pathname, continuePath, continueLessonTitle, navigate, speakFeedback]
+    [location.pathname, continuePath, continueLesson, continueLessonTitle, navigate, speakFeedback, stopSpeaking, stopListening]
   );
 
-  // Initialize SpeechRecognition on mount
+  // Keep latest executeCommand in a ref so SpeechRecognition NEVER tears down on route changes!
+  const executeCommandRef = useRef(executeCommand);
+  executeCommandRef.current = executeCommand;
+
+  // Initialize SpeechRecognition ONCE on mount
   useEffect(() => {
     const win = window as unknown as IWindow;
     const SpeechClass = win.SpeechRecognition || win.webkitSpeechRecognition;
@@ -345,10 +534,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
       };
 
       instance.onresult = (event: any) => {
-        // Discard any incoming audio while assistant is speaking
-        if (isSpeakingRef.current) {
-          return;
-        }
+        if (isSpeakingRef.current) return;
 
         let fullInterim = '';
         let fullFinal = '';
@@ -365,15 +551,13 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         const currentSpoken = (fullFinal + fullInterim).trim();
         if (!currentSpoken) return;
 
-        // Display the growing sentence in real-time as user speaks!
         setTranscript(currentSpoken);
 
-        // Reset silence timer on every new word detected
         if (silenceTimerRef.current) {
           clearTimeout(silenceTimerRef.current);
         }
 
-        // Wait 900ms after the user pauses speaking to finalize the full sentence
+        // Wait 850ms after user pauses speaking to finalize the full natural sentence
         silenceTimerRef.current = setTimeout(() => {
           if (!isSpeakingRef.current && currentSpoken.trim().length > 0) {
             try {
@@ -382,25 +566,28 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
               // ignore
             }
             setIsListening(false);
-            executeCommand(currentSpoken);
+            executeCommandRef.current(currentSpoken);
             silenceTimerRef.current = null;
           }
-        }, 900);
+        }, 850);
       };
 
       instance.onerror = (event: any) => {
         if (event.error === 'no-speech') {
-          // Normal silence, don't interrupt user
-        } else if (event.error === 'not-allowed') {
-          setError('Microphone access is blocked. Please allow microphone in browser.');
           setIsListening(false);
-        } else {
-          setError(`Microphone notice: ${event.error}`);
+          if (document.body.classList.contains('mode-blind-audio') && !isManuallyStoppedRef.current) {
+            setFeedback('No voice heard yet — press Spacebar or tap anywhere to speak, or press 1 to 4.');
+          }
+        } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          setError('Microphone permission is blocked. Please allow microphone access in your browser, or use keys 1–4.');
+          setIsListening(false);
+        } else if (event.error !== 'aborted') {
+          setError(`Voice notice: ${event.error}. You can still use keyboard keys 1–4 anytime.`);
+          setIsListening(false);
         }
       };
 
       instance.onend = () => {
-        // Only mark listening as false if not waiting on silence timer to finalize sentence
         if (!silenceTimerRef.current) {
           setIsListening(false);
         }
@@ -409,14 +596,12 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
       recognitionRef.current = instance;
     } else {
       setIsSupported(false);
-      setError('Voice recognition is not supported in this browser. Please use Chrome or Edge.');
+      setError('Voice recognition is not supported in this browser. Please use Chrome or Edge, or use keyboard navigation.');
     }
 
     return () => {
-      if (silenceTimerRef.current) {
-        clearTimeout(silenceTimerRef.current);
-        silenceTimerRef.current = null;
-      }
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -428,24 +613,24 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [executeCommand]);
+  }, []);
 
-  // Global Alt+V Keyboard Shortcut for Blind & Accessible Navigation
+  // Global Escape (stop speech immediately) + Alt+V shortcut
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+      if (e.key === 'Escape' && (isSpeakingRef.current || isListening)) {
+        stopSpeaking();
+        stopListening();
+      } else if (e.altKey && (e.key === 'v' || e.key === 'V')) {
         e.preventDefault();
-        if (isListening) {
-          stopListening();
-        } else {
-          startListening();
-        }
+        if (isListening) stopListening();
+        else startListening();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isListening, startListening, stopListening]);
+  }, [isListening, startListening, stopListening, stopSpeaking]);
 
   // Command rules catalogue for help and quick shortcuts
   const commandRules: VoiceCommandRule[] = [
@@ -558,6 +743,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
       value={{
         isListening,
         isSpeaking,
+        isThinking,
         transcript,
         feedback,
         error,
@@ -565,6 +751,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         dialogueState,
         startListening,
         stopListening,
+        stopSpeaking,
         executeCommand,
         speakFeedback,
         resetDialogue,

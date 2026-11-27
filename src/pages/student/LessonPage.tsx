@@ -261,6 +261,28 @@ export default function LessonPage() {
         </div>
       </div>
 
+      {/* Mode-Specific Banner: Deaf Visual-First Sign & Caption Strip */}
+      {settings.experienceMode === 'deaf-visual' && (
+        <div className="p-3.5 rounded-2xl bg-blue-950 text-white border-2 border-blue-400/60 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-blue-400 text-slate-950 flex items-center justify-center text-lg font-black shrink-0">
+              🤟
+            </span>
+            <div>
+              <p className="text-xs sm:text-sm font-black text-white">
+                LuminaSign · Visual &amp; Sign-First Mode
+              </p>
+              <p className="text-[11px] text-blue-200">
+                100% visual interactive missions · Audio muted · All steps &amp; feedback shown in crisp text.
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
+            CC Captions ON
+          </span>
+        </div>
+      )}
+
       {/* Universal Mode Switcher for All Lessons */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-purple-50 border border-purple-200">
         <div className="flex items-center gap-1.5">
@@ -269,11 +291,10 @@ export default function LessonPage() {
               setViewMode('game');
               tts.stop();
             }}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              viewMode === 'game'
-                ? 'bg-purple-700 text-white shadow-md'
-                : 'text-purple-900 hover:bg-purple-100'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${viewMode === 'game'
+              ? 'bg-purple-700 text-white shadow-md'
+              : 'text-purple-900 hover:bg-purple-100'
+              }`}
           >
             <Gamepad2 className="w-4 h-4 text-amber-300" />
             <span>{lesson.id === 'sci-1' ? '🔬 Interactive Discovery Lab' : '🎮 Gamified Mission Lab'}</span>
@@ -286,11 +307,10 @@ export default function LessonPage() {
                 window.speechSynthesis.cancel();
               }
             }}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              viewMode === 'reading'
-                ? 'bg-purple-700 text-white shadow-md'
-                : 'text-purple-900 hover:bg-purple-100'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${viewMode === 'reading'
+              ? 'bg-purple-700 text-white shadow-md'
+              : 'text-purple-900 hover:bg-purple-100'
+              }`}
           >
             <BookOpen className="w-4 h-4" />
             <span>📖 Quick Steps & Text</span>
@@ -365,134 +385,132 @@ export default function LessonPage() {
 
           {/* Section Navigation Drawer */}
           {showNav && (
-        <nav
-          id="section-nav"
-          className="card p-3 space-y-1 animate-fade-in"
-          aria-label="Lesson sections"
-        >
-          {lesson.sections.map((s, i) => (
-            <button
-              key={s.id}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                i === currentSection
-                  ? 'bg-teal text-white font-medium'
-                  : 'hover:bg-sage/50 text-text-light'
-              }`}
-              onClick={() => goToSection(i)}
-              aria-current={i === currentSection ? 'step' : undefined}
+            <nav
+              id="section-nav"
+              className="card p-3 space-y-1 animate-fade-in"
+              aria-label="Lesson sections"
             >
-              <span className="font-medium mr-2">{i + 1}.</span>
-              {s.title}
-              <span className="ml-2 text-xs opacity-70">
-                ({sectionTypeStyles[s.type]?.label || 'Reading'})
-              </span>
-            </button>
-          ))}
-        </nav>
-      )}
+              {lesson.sections.map((s, i) => (
+                <button
+                  key={s.id}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${i === currentSection
+                    ? 'bg-teal text-white font-medium'
+                    : 'hover:bg-sage/50 text-text-light'
+                    }`}
+                  onClick={() => goToSection(i)}
+                  aria-current={i === currentSection ? 'step' : undefined}
+                >
+                  <span className="font-medium mr-2">{i + 1}.</span>
+                  {s.title}
+                  <span className="ml-2 text-xs opacity-70">
+                    ({sectionTypeStyles[s.type]?.label || 'Reading'})
+                  </span>
+                </button>
+              ))}
+            </nav>
+          )}
 
-      {/* Text-to-Speech Controls */}
-      {settings.textToSpeech && tts.isSupported && (
-        <div
-          className="card p-3 flex items-center gap-2 bg-sage/20"
-          role="region"
-          aria-label="Text-to-speech controls"
-        >
-          <Volume2 className="w-4 h-4 text-teal flex-shrink-0" aria-hidden="true" />
-          <span className="text-sm text-text-light flex-1">Read aloud</span>
-          {!tts.isSpeaking ? (
-            <button
-              className="btn btn-sm btn-primary"
-              onClick={() => tts.speak(section.content)}
-              aria-label="Start reading this section aloud"
+          {/* Text-to-Speech Controls */}
+          {settings.textToSpeech && tts.isSupported && (
+            <div
+              className="card p-3 flex items-center gap-2 bg-sage/20"
+              role="region"
+              aria-label="Text-to-speech controls"
             >
-              <Play className="w-3.5 h-3.5" aria-hidden="true" />
-              Read
-            </button>
-          ) : (
-            <div className="flex gap-1.5">
-              <button
-                className="btn btn-sm btn-secondary"
-                onClick={tts.isPaused ? tts.resume : tts.pause}
-                aria-label={tts.isPaused ? 'Resume reading' : 'Pause reading'}
-              >
-                {tts.isPaused ? (
+              <Volume2 className="w-4 h-4 text-teal flex-shrink-0" aria-hidden="true" />
+              <span className="text-sm text-text-light flex-1">Read aloud</span>
+              {!tts.isSpeaking ? (
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={() => tts.speak(section.content)}
+                  aria-label="Start reading this section aloud"
+                >
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                className="btn btn-sm btn-ghost"
-                onClick={tts.stop}
-                aria-label="Stop reading"
-              >
-                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+                  Read
+                </button>
+              ) : (
+                <div className="flex gap-1.5">
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    onClick={tts.isPaused ? tts.resume : tts.pause}
+                    aria-label={tts.isPaused ? 'Resume reading' : 'Pause reading'}
+                  >
+                    {tts.isPaused ? (
+                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={tts.stop}
+                    aria-label="Stop reading"
+                  >
+                    <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* Section Content */}
-      <article
-        className={`card ${sectionStyle.bg} border ${sectionStyle.border}`}
-        aria-label={`Section: ${section.title}`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-border/50">
-          <div className="flex items-center gap-2">
-            <span className="badge badge-teal">{sectionStyle.label}</span>
-            <h2 className="text-lg font-semibold text-text">{section.title}</h2>
-          </div>
-
-          {/* Simplified Explanation Accessible Toggle */}
-          <button
-            onClick={() => setSimplifiedMode(!simplifiedMode)}
-            className={`text-xs flex items-center gap-1.5 py-1 px-2.5 rounded-lg border transition-colors ${
-              simplifiedMode
-                ? 'bg-amber-100 text-amber-900 border-amber-300 font-semibold'
-                : 'bg-card text-text-light hover:text-teal border-border'
-            }`}
-            aria-pressed={simplifiedMode}
-            title="Toggle bite-sized simplified explanation"
+          {/* Section Content */}
+          <article
+            className={`card ${sectionStyle.bg} border ${sectionStyle.border}`}
+            aria-label={`Section: ${section.title}`}
           >
-            <Lightbulb className={`w-3.5 h-3.5 ${simplifiedMode ? 'text-amber-600 fill-amber-500' : 'text-text-light'}`} aria-hidden="true" />
-            <span>{simplifiedMode ? 'Simplified Mode ON' : 'Simplify Concepts'}</span>
-          </button>
-        </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2">
+                <span className="badge badge-teal">{sectionStyle.label}</span>
+                <h2 className="text-lg font-semibold text-text">{section.title}</h2>
+              </div>
 
-        {simplifiedMode && (
-          <div className="mb-5 p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 text-text space-y-2.5 animate-fade-in" role="region" aria-label="Simplified concept breakdown">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-800 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
-              Bite-Sized Summary (Plain Language)
+              {/* Simplified Explanation Accessible Toggle */}
+              <button
+                onClick={() => setSimplifiedMode(!simplifiedMode)}
+                className={`text-xs flex items-center gap-1.5 py-1 px-2.5 rounded-lg border transition-colors ${simplifiedMode
+                  ? 'bg-amber-100 text-amber-900 border-amber-300 font-semibold'
+                  : 'bg-card text-text-light hover:text-teal border-border'
+                  }`}
+                aria-pressed={simplifiedMode}
+                title="Toggle bite-sized simplified explanation"
+              >
+                <Lightbulb className={`w-3.5 h-3.5 ${simplifiedMode ? 'text-amber-600 fill-amber-500' : 'text-text-light'}`} aria-hidden="true" />
+                <span>{simplifiedMode ? 'Simplified Mode ON' : 'Simplify Concepts'}</span>
+              </button>
             </div>
-            <ul className="space-y-1.5 text-sm text-text-light list-disc list-inside">
-              <li><strong>Big Idea:</strong> {section.title} helps you understand concepts one small step at a time.</li>
-              <li><strong>In Simple Words:</strong> Think of this as a set of easy rules that always work the same way.</li>
-              <li><strong>Key Tip:</strong> Take your time and use the Read Aloud button if listening helps you process faster.</li>
-            </ul>
-          </div>
-        )}
-        <div className="prose">
-          {section.content.split('\n').map((paragraph, i) => {
-            const trimmed = paragraph.trim();
-            if (!trimmed) return null;
-            if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
-              return (
-                <p key={i} className="ml-4 mb-1 text-text-light">
-                  {trimmed}
-                </p>
-              );
-            }
-            return (
-              <p key={i} className="mb-3 text-text-light leading-relaxed">
-                {trimmed}
-              </p>
-            );
-          })}
-        </div>
-      </article>
+
+            {simplifiedMode && (
+              <div className="mb-5 p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 text-text space-y-2.5 animate-fade-in" role="region" aria-label="Simplified concept breakdown">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+                  Bite-Sized Summary (Plain Language)
+                </div>
+                <ul className="space-y-1.5 text-sm text-text-light list-disc list-inside">
+                  <li><strong>Big Idea:</strong> {section.title} helps you understand concepts one small step at a time.</li>
+                  <li><strong>In Simple Words:</strong> Think of this as a set of easy rules that always work the same way.</li>
+                  <li><strong>Key Tip:</strong> Take your time and use the Read Aloud button if listening helps you process faster.</li>
+                </ul>
+              </div>
+            )}
+            <div className="prose">
+              {section.content.split('\n').map((paragraph, i) => {
+                const trimmed = paragraph.trim();
+                if (!trimmed) return null;
+                if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
+                  return (
+                    <p key={i} className="ml-4 mb-1 text-text-light">
+                      {trimmed}
+                    </p>
+                  );
+                }
+                return (
+                  <p key={i} className="mb-3 text-text-light leading-relaxed">
+                    {trimmed}
+                  </p>
+                );
+              })}
+            </div>
+          </article>
 
           {/* Navigation Controls */}
           <div className="flex items-center justify-between pt-2">
