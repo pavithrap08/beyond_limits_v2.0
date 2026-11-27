@@ -451,7 +451,7 @@ export default function SpeechTherapyPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
-              🗣️ Speech &amp; AAC Studio · Non-Speaking &amp; Speech Therapy Support
+              🗣️ Speech Studio · Guided Speech Therapy &amp; Tap-to-Talk
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Your Voice, Your Way — Tap, Breathe, or Speak ✨
@@ -477,11 +477,11 @@ export default function SpeechTherapyPage() {
       {/* Studio Mode Tabs */}
       <div
         role="tablist"
-        aria-label="Speech and AAC Studio sections"
+        aria-label="Speech Studio sections"
         className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
       >
         {[
-          { id: 'aac' as const, emoji: '🗣️', title: 'Tap-to-Talk AAC', desc: 'Build & speak sentences' },
+          { id: 'aac' as const, emoji: '🗣️', title: 'Tap-to-Talk Board', desc: 'Build & speak sentences' },
           { id: 'breath' as const, emoji: '🫧', title: 'Breath Warm-Up', desc: 'Calm voice bubble' },
           { id: 'practice' as const, emoji: '👄', title: 'Sound Practice', desc: 'Mouth cues & gentle check' },
           { id: 'roleplay' as const, emoji: '💬', title: 'Daily Roleplay', desc: 'Tap or speak replies' },

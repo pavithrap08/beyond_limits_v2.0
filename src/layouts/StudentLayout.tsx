@@ -29,7 +29,7 @@ const sidebarLinks = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/learn', label: 'My Lessons', icon: BookOpen },
   { to: '/student/ai-tutor', label: 'AI Tutor', icon: Bot },
-  { to: '/student/speech-therapy', label: 'Speech & AAC', icon: MessageSquare },
+  { to: '/student/speech-therapy', label: 'Speech Studio', icon: MessageSquare },
   { to: '/student/art', label: 'Art Studio', icon: Palette },
   { to: '/student/games', label: 'Sensory Games', icon: Gamepad2 },
   { to: '/student/opportunities', label: 'Govt Schemes & Jobs', icon: Briefcase },
