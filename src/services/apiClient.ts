@@ -46,8 +46,39 @@ export const api = {
       body: JSON.stringify(credentials),
     }),
 
-  register: (data: { name: string; email: string; password: string; role?: string }) =>
+  register: (data: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    age?: number;
+    highestEducation?: string;
+    disabilityCategory?: string;
+    govtId?: string;
+    institution?: string;
+    role?: string;
+    certificateBase64?: string;
+    certificateMimeType?: string;
+  }) =>
     request<any>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  verifyCertificate: (data: {
+    name: string;
+    disabilityCategory: string;
+    govtId?: string;
+    certificateBase64: string;
+    certificateMimeType: string;
+  }) =>
+    request<{
+      verified: boolean;
+      status: string;
+      extractedGovtId: string;
+      confidence: number;
+      reason: string;
+    }>('/auth/verify-certificate', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

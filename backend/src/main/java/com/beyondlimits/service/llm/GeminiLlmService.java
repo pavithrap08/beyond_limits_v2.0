@@ -160,6 +160,59 @@ public class GeminiLlmService implements LlmProvider {
         }
     }
 
+    /**
+     * Multimodal Gemini call with inline image or PDF (base64) for automated certificate verification.
+     */
+    public String generateWithInlineMedia(String systemInstruction, String userPrompt, String mimeType, String base64Data) {
+        if (!isConfigured()) {
+            throw new IllegalStateException("Google Gemini API is not configured. Please set the GEMINI_API_KEY environment variable.");
+        }
+
+        String cleanBase64 = base64Data != null ? base64Data.trim() : "";
+        int commaIdx = cleanBase64.indexOf(',');
+        if (commaIdx != -1) {
+            cleanBase64 = cleanBase64.substring(commaIdx + 1).trim();
+        }
+        String safeMime = (mimeType != null && !mimeType.isBlank()) ? mimeType.trim() : "image/jpeg";
+
+        String url = String.format("%s/models/%s:generateContent?key=%s",
+                geminiConfig.getBaseUrl().replaceAll("/+$", ""),
+                geminiConfig.getModel(),
+                geminiConfig.getApiKey().trim()
+        );
+
+        Map<String, Object> requestBody = new HashMap<>();
+        if (systemInstruction != null && !systemInstruction.trim().isEmpty()) {
+            requestBody.put("systemInstruction", Map.of("parts", List.of(Map.of("text", systemInstruction.trim()))));
+        }
+
+        List<Map<String, Object>> parts = new ArrayList<>();
+        parts.add(Map.of("text", userPrompt != null ? userPrompt.trim() : ""));
+        parts.add(Map.of("inlineData", Map.of("mimeType", safeMime, "data", cleanBase64)));
+
+        requestBody.put("contents", List.of(Map.of("role", "user", "parts", parts)));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
+
+        try {
+            logger.info("Calling Google Gemini Vision API (mimeType={}) using model: {}", safeMime, geminiConfig.getModel());
+            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return extractTextFromResponse(response.getBody());
+            }
+            throw new RuntimeException("Gemini Vision API returned unexpected status: " + response.getStatusCode());
+        } catch (HttpStatusCodeException e) {
+            String errorBody = e.getResponseBodyAsString();
+            logger.error("Gemini Vision HTTP Error {}: {}", e.getStatusCode(), errorBody);
+            throw new RuntimeException("Gemini Vision request failed: " + sanitizeErrorMessage(errorBody));
+        } catch (Exception e) {
+            logger.error("Failed to call Gemini Vision API: {}", e.getMessage());
+            throw new RuntimeException("Error communicating with Gemini Vision service: " + e.getMessage(), e);
+        }
+    }
+
     public Map<String, Object> testConnection() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("provider", "Google Gemini");

@@ -24,6 +24,8 @@ public class RegisterRequest {
     private String govtId; // Optional UDID or Disability certificate number
     private String institution;
     private String role = "student";
+    private String certificateBase64; // Optional base64 image/PDF for Gemini auto-verification
+    private String certificateMimeType;
 
     public RegisterRequest() {}
 
@@ -56,4 +58,10 @@ public class RegisterRequest {
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+
+    public String getCertificateBase64() { return certificateBase64; }
+    public void setCertificateBase64(String certificateBase64) { this.certificateBase64 = certificateBase64; }
+
+    public String getCertificateMimeType() { return certificateMimeType; }
+    public void setCertificateMimeType(String certificateMimeType) { this.certificateMimeType = certificateMimeType; }
 }

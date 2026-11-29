@@ -12,6 +12,8 @@ const defaultSettings: AccessibilitySettings = {
   screenReaderOptimized: false,
   showAchievements: true,
   dyslexiaFriendly: false,
+  readingRuler: false,
+  bionicReading: false,
 };
 
 interface AccessibilityContextValue {
@@ -64,6 +66,15 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
 
     // Dyslexia-Friendly & Calm Reading spacing
     body.classList.toggle('dyslexia-friendly', Boolean(settings.dyslexiaFriendly));
+
+    // Bionic / Eye-Anchor Reading Focus mode
+    body.classList.toggle('bionic-reading', Boolean(settings.bionicReading));
+
+    // Experience mode body classes (used by EchoVerse voice nav & LuminaSign earcon muting)
+    const expMode = settings.experienceMode || 'neuro-calm';
+    body.classList.toggle('mode-blind-audio', expMode === 'blind-audio');
+    body.classList.toggle('mode-deaf-visual', expMode === 'deaf-visual');
+    body.classList.toggle('mode-neuro-calm', expMode === 'neuro-calm');
 
     // Persist
     localStorage.setItem('bl-accessibility', JSON.stringify(settings));

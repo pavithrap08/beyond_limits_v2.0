@@ -183,6 +183,8 @@ export interface AccessibilitySettings {
   screenReaderOptimized: boolean;
   showAchievements: boolean;
   dyslexiaFriendly?: boolean;
+  readingRuler?: boolean;
+  bionicReading?: boolean;
 }
 
 // ---- Future Module Types ----

@@ -44,6 +44,18 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/verify-certificate")
+    public ResponseEntity<?> verifyCertificate(@RequestBody java.util.Map<String, String> payload) {
+        java.util.Map<String, Object> result = authService.verifyCertificateWithGemini(
+                payload.getOrDefault("name", ""),
+                payload.getOrDefault("disabilityCategory", "GENERAL"),
+                payload.getOrDefault("govtId", ""),
+                payload.getOrDefault("certificateBase64", ""),
+                payload.getOrDefault("certificateMimeType", "image/jpeg")
+        );
+        return ResponseEntity.ok(result);
+    }
+
     @GetMapping("/me")
     public ResponseEntity<AuthResponse> getCurrentUser() {
         User defaultUser = authService.getDefaultUser();

@@ -29,6 +29,8 @@ export interface RegisterPayload {
   govtId?: string;
   institution?: string;
   role?: string;
+  certificateBase64?: string;
+  certificateMimeType?: string;
 }
 
 interface AuthContextType {

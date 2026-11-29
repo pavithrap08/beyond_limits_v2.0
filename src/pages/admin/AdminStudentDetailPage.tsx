@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Award, CheckCircle, Clock, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Award,
+  CheckCircle,
+  Clock,
+  XCircle,
+  Download,
+  Flame,
+  ShieldCheck,
+} from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { downloadCsv } from '../../utils/adminStore';
 
 interface LessonProgress {
   id: number;
@@ -24,6 +35,12 @@ interface StudentUser {
   name: string;
   email: string;
   role: string;
+  phone?: string;
+  age?: number;
+  disabilityCategory?: string;
+  govtId?: string;
+  institution?: string;
+  verificationStatus?: string;
   streakDays: number;
   totalPoints: number;
 }
@@ -80,15 +97,64 @@ export default function AdminStudentDetailPage() {
     ? Math.round(attempts.reduce((sum, a) => sum + a.score, 0) / attempts.length)
     : 0;
 
+  const handleExportStudentReport = () => {
+    downloadCsv(
+      `student-report-${student.name.toLowerCase().replace(/\s+/g, '-')}.csv`,
+      [
+        'Student ID',
+        'Name',
+        'Email',
+        'Category',
+        'Verification Status',
+        'Institution',
+        'Govt UDID',
+        'Learning Streak (Days)',
+        'Total XP Points',
+        'Lessons Completed',
+        'Quiz Attempts',
+        'Average Quiz Score (%)',
+      ],
+      [
+        [
+          student.id,
+          student.name,
+          student.email,
+          student.disabilityCategory || 'GENERAL',
+          student.verificationStatus || 'VERIFIED',
+          student.institution || '',
+          student.govtId || '',
+          student.streakDays,
+          student.totalPoints,
+          completedLessons.length,
+          attempts.length,
+          avgScore,
+        ],
+      ]
+    );
+  };
+
+  const streakDaysVisual = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const activeFlameCount = Math.min(7, Math.max(0, student.streakDays || 0));
+
   return (
-    <div className="animate-fade-in space-y-6">
-      <Link
-        to="/admin/students"
-        className="btn btn-ghost btn-sm inline-flex items-center gap-1.5 text-text-light hover:text-text"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to All Students</span>
-      </Link>
+    <div className="animate-fade-in space-y-6 pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/admin/students"
+          className="btn btn-ghost btn-sm inline-flex items-center gap-1.5 text-text-light hover:text-text"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to All Students</span>
+        </Link>
+        <button
+          type="button"
+          onClick={handleExportStudentReport}
+          className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+        >
+          <Download className="w-4 h-4" />
+          <span>Export Student Report (CSV)</span>
+        </button>
+      </div>
 
       {/* Student Profile Card */}
       <div className="card border-border bg-card p-6 sm:p-8">
@@ -113,7 +179,14 @@ export default function AdminStudentDetailPage() {
         </div>
 
         {/* Aggregate Stats */}
-        <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-border text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-border text-center">
+          <div>
+            <p className="text-3xl font-extrabold text-amber-500 flex items-center justify-center gap-1">
+              <Flame className="w-6 h-6 text-amber-500" />
+              <span>{student.streakDays}d</span>
+            </p>
+            <p className="text-xs text-text-light mt-1 font-medium">Learning Streak</p>
+          </div>
           <div>
             <p className="text-3xl font-extrabold text-teal">{completedLessons.length}</p>
             <p className="text-xs text-text-light mt-1 font-medium">Completed Lessons</p>
@@ -125,6 +198,55 @@ export default function AdminStudentDetailPage() {
           <div>
             <p className="text-3xl font-extrabold text-fuchsia-700">{avgScore}%</p>
             <p className="text-xs text-text-light mt-1 font-medium">Average Score</p>
+          </div>
+        </div>
+
+        {/* 7-Day Learning Streak Tracker & Credentials */}
+        <div className="mt-6 pt-5 border-t border-border/60 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+              <Flame className="w-4 h-4 text-amber-500" />
+              <span>7-Day Consistency Streak ({student.streakDays} Days Active)</span>
+            </p>
+            <div className="grid grid-cols-7 gap-2 text-center">
+              {streakDaysVisual.map((day, idx) => {
+                const active = idx < activeFlameCount;
+                return (
+                  <div
+                    key={day}
+                    className={`py-2 rounded-xl border text-xs font-bold ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
+                        : 'bg-card text-text-light border-border/50 opacity-60'
+                    }`}
+                  >
+                    <span className="block text-sm">{active ? '🔥' : '·'}</span>
+                    <span className="text-[10px]">{day}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-200 space-y-1.5 text-xs">
+            <p className="font-extrabold uppercase tracking-wider text-purple-900 flex items-center gap-1.5 mb-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Learner Profile &amp; Credentials</span>
+            </p>
+            <p className="text-text-light">
+              <strong className="text-text">Category:</strong> {student.disabilityCategory || 'GENERAL'}
+            </p>
+            <p className="text-text-light">
+              <strong className="text-text">Verification:</strong> {student.verificationStatus || 'VERIFIED'}
+            </p>
+            <p className="text-text-light">
+              <strong className="text-text">Institution:</strong> {student.institution || 'Independent Learner'}
+            </p>
+            {student.govtId && (
+              <p className="text-text-light font-mono">
+                <strong className="text-text font-sans">UDID / Cert:</strong> {student.govtId}
+              </p>
+            )}
           </div>
         </div>
       </div>

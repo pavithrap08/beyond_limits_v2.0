@@ -36,6 +36,7 @@ import { courses, lessons, defaultUser } from '../../data/mockData';
 import CompactThemeSelector from '../../components/CompactThemeSelector';
 import BreathingBreakModal from '../../components/BreathingBreakModal';
 import SignLanguageBuddy3D from '../../components/SignLanguageBuddy3D';
+import SensoryFidgetDrawer from '../../components/SensoryFidgetDrawer';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   Calculator,
@@ -100,8 +101,52 @@ export default function DashboardPage() {
 
   const [calmFocusView, setCalmFocusView] = useState(false);
   const [showBreakModal, setShowBreakModal] = useState(false);
+  const [showFidgetDrawer, setShowFidgetDrawer] = useState(false);
+  const [brainBattery, setBrainBattery] = useState<'high' | 'calm' | 'low' | 'overstimulated'>('calm');
   const [activeSign, setActiveSign] = useState<string>('learn');
   const [showSignBuddy3D, setShowSignBuddy3D] = useState(false);
+
+  const BRAIN_BATTERIES = [
+    {
+      id: 'high' as const,
+      emoji: '⚡',
+      label: 'High Energy',
+      tip: 'Awesome spark! Jump into a gamified lab or try a bonus streak quiz!',
+    },
+    {
+      id: 'calm' as const,
+      emoji: '🌿',
+      label: 'Calm & Steady',
+      tip: 'Smooth sailing — pick one bite-sized mission at your own rhythm.',
+    },
+    {
+      id: 'low' as const,
+      emoji: '☁️',
+      label: 'Low Battery',
+      tip: 'Calm Focus View is ON so the screen feels light — one tiny step is plenty today!',
+    },
+    {
+      id: 'overstimulated' as const,
+      emoji: '🌊',
+      label: 'Overstimulated',
+      tip: 'Quiet Shield ON (Calm Focus + Reduced Motion). Try a quick Breathing Break or Sensory Fidget.',
+    },
+  ];
+
+  const handleBrainBatterySelect = (id: 'high' | 'calm' | 'low' | 'overstimulated') => {
+    setBrainBattery(id);
+    if (id === 'overstimulated') {
+      setCalmFocusView(true);
+      updateSettings({ reducedMotion: true });
+    } else if (id === 'low') {
+      setCalmFocusView(true);
+    } else {
+      setCalmFocusView(false);
+      if (settings.reducedMotion) {
+        updateSettings({ reducedMotion: false });
+      }
+    }
+  };
 
   const ISL_SIGNS = [
     { id: 'hello', word: 'Hello', emoji: '👋', gesture: 'Bring both flat palms together gently at chest height with a warm bow (Namaste).' },
@@ -186,6 +231,14 @@ export default function DashboardPage() {
       } else if (e.key === '4') {
         e.preventDefault();
         stopSpeaking();
+        navigate('/student/kindred-circle?voiceBear=1');
+      } else if (e.key === '5') {
+        e.preventDefault();
+        stopSpeaking();
+        navigate('/student/speech-therapy');
+      } else if (e.key === '6') {
+        e.preventDefault();
+        stopSpeaking();
         navigate('/student/settings');
       } else if (e.key.toLowerCase() === 'r') {
         e.preventDefault();
@@ -227,7 +280,7 @@ export default function DashboardPage() {
             Welcome back, {user?.name || defaultUser.name}!
           </h1>
           <p className="text-sm text-purple-100 leading-relaxed">
-            Just speak naturally after the chime — try <strong>&ldquo;Open my lessons&rdquo;</strong>, <strong>&ldquo;Explain math&rdquo;</strong>, <strong>&ldquo;Start quiz&rdquo;</strong>, or <strong>&ldquo;Help&rdquo;</strong>. Press <strong>Spacebar</strong> anytime to interrupt &amp; speak, or use keys <strong>1–4</strong>.
+            Just speak naturally after the chime — try <strong>&ldquo;Open my lessons&rdquo;</strong>, <strong>&ldquo;AI&rdquo;</strong>, <strong>&ldquo;Talk to Milo&rdquo;</strong> (Comfort Bear), <strong>&ldquo;Speech Studio&rdquo;</strong>, or <strong>&ldquo;Help&rdquo;</strong>. Press <strong>Spacebar</strong> anytime to interrupt &amp; speak, or use keys <strong>1–6</strong>.
           </p>
           {/* Live Two-Way Voice Companion Status */}
           <div
@@ -290,7 +343,19 @@ export default function DashboardPage() {
             },
             {
               key: '4',
-              title: '4. Accessibility & Mode Settings',
+              title: '4. Talk to Milo the Comfort Bear & Peer Circle',
+              desc: 'Cozy emotional support with Milo (voice chat) and encouraging peers.',
+              to: '/student/kindred-circle?voiceBear=1',
+            },
+            {
+              key: '5',
+              title: '5. Open Speech Studio',
+              desc: 'Tap-to-Talk board, calm breath warm-up, and guided sound practice.',
+              to: '/student/speech-therapy',
+            },
+            {
+              key: '6',
+              title: '6. Accessibility & Mode Settings',
               desc: 'Adjust speech, text size, themes, or switch learning mode.',
               to: '/student/settings',
             },
@@ -415,53 +480,130 @@ export default function DashboardPage() {
         </section>
       ) : (
         <section
-          aria-label="ADHD and Autism Calm Gamified Controls"
-          className="rounded-3xl p-4 sm:p-5 border-2 border-emerald-400/60 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ background: 'linear-gradient(135deg, #064e3b 0%, #047857 45%, #4c1d95 100%)' }}
+          aria-label="NeuroBloom Calm Focus and Brain Battery Controls"
+          className="rounded-2xl p-4 border-2 border-emerald-400/60 text-white shadow-md space-y-3"
+          style={{ background: 'linear-gradient(135deg, #064e3b 0%, #047857 48%, #4c1d95 100%)' }}
         >
-          <div className="space-y-0.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
-              🌿 NeuroBloom · Calm Focus &amp; Interactive Quests
-            </span>
-            <p className="text-xs sm:text-sm font-bold text-emerald-50">
-              Bite-sized missions at your own rhythm — take a breather anytime, Champ!
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
+                🌿 NeuroBloom · Calm Focus &amp; Sensory Support
+              </span>
+              <p className="text-xs sm:text-sm font-bold text-emerald-50">
+                Bite-sized missions at your own rhythm — take a breather anytime!
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowFidgetDrawer((v) => !v)}
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+              >
+                <span>{showFidgetDrawer ? '🫧 Hide Fidget' : '🫧 Sensory Fidget'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBreakModal(true)}
+                className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Wind className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>🌿 Breathing Break</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalmFocusView((v) => !v)}
+                aria-pressed={calmFocusView}
+                className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold cursor-pointer"
+              >
+                {calmFocusView ? '✨ Full View' : '🧘 Calm Focus'}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ readingRuler: !settings.readingRuler })}
+                aria-pressed={Boolean(settings.readingRuler)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer border transition-colors ${
+                  settings.readingRuler
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+                    : 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+                }`}
+                title="Highlight the line under your cursor to prevent line-skipping"
+              >
+                📖 {settings.readingRuler ? 'Ruler ON' : 'Reading Ruler'}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ bionicReading: !settings.bionicReading })}
+                aria-pressed={Boolean(settings.bionicReading)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer border transition-colors ${
+                  settings.bionicReading
+                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+                    : 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+                }`}
+                title="Bold word beginnings to anchor eyes faster (Dyslexia support)"
+              >
+                ✨ {settings.bionicReading ? 'Bionic ON' : 'Bionic Focus'}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ experienceMode: 'blind-audio', screenReaderOptimized: true, textToSpeech: true })}
+                className="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
+                title="Switch to EchoVerse (Voice-First)"
+                aria-label="Switch to EchoVerse, voice-first learning"
+              >
+                🎧
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ experienceMode: 'deaf-visual', captions: true })}
+                className="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
+                title="Switch to LuminaSign (Visual & Sign-First)"
+                aria-label="Switch to LuminaSign, visual and sign-first learning"
+              >
+                🤟
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowBreakModal(true)}
-              className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Wind className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>🌿 Breathing Break</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCalmFocusView((v) => !v)}
-              aria-pressed={calmFocusView}
-              className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-extrabold cursor-pointer"
-            >
-              {calmFocusView ? '✨ Show Full Dashboard' : '🧘 Calm Focus View'}
-            </button>
-            <button
-              type="button"
-              onClick={() => updateSettings({ experienceMode: 'blind-audio', screenReaderOptimized: true, textToSpeech: true })}
-              className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
-              title="Switch to EchoVerse (Voice-First)"
-              aria-label="Switch to EchoVerse, voice-first learning"
-            >
-              🎧
-            </button>
-            <button
-              type="button"
-              onClick={() => updateSettings({ experienceMode: 'deaf-visual', captions: true })}
-              className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold cursor-pointer"
-              title="Switch to LuminaSign (Visual & Sign-First)"
-              aria-label="Switch to LuminaSign, visual and sign-first learning"
-            >
-              🤟
-            </button>
+
+          {/* Brain Battery Check-In Bar (auto-adapts UI to learner's energy) */}
+          <div className="p-2.5 rounded-xl bg-black/30 border border-white/15 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 mr-1">
+                🔋 Brain Battery:
+              </span>
+              {BRAIN_BATTERIES.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => handleBrainBatterySelect(b.id)}
+                  aria-pressed={brainBattery === b.id}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    brainBattery === b.id
+                      ? 'bg-amber-400 text-slate-950 shadow-sm'
+                      : 'bg-white/15 text-white hover:bg-white/25 border border-white/15'
+                  }`}
+                >
+                  {b.emoji} {b.label}
+                </button>
+              ))}
+            </div>
+            <div className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-emerald-50 flex items-center justify-between gap-2 flex-1">
+              <span>
+                <strong className="text-amber-300">
+                  {BRAIN_BATTERIES.find((b) => b.id === brainBattery)?.emoji}{' '}
+                  {BRAIN_BATTERIES.find((b) => b.id === brainBattery)?.label}:
+                </strong>{' '}
+                {BRAIN_BATTERIES.find((b) => b.id === brainBattery)?.tip}
+              </span>
+              {brainBattery === 'overstimulated' && (
+                <button
+                  type="button"
+                  onClick={() => setShowFidgetDrawer(true)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black shrink-0 cursor-pointer"
+                >
+                  🫧 Open Fidget
+                </button>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -1300,7 +1442,57 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Card 0: BEYOND LIFE – REAL WORLD SIMULATOR */}
+          <div className="card card-interactive border-2 border-teal-400/70 hover:border-teal-500 bg-card rounded-2xl overflow-hidden flex flex-col justify-between shadow-md group transition-all duration-300">
+            <div
+              className="relative h-44 sm:h-48 w-full overflow-hidden flex flex-col justify-between p-4 text-white flex-shrink-0"
+              style={{ background: 'linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #4c1d95 100%)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
+                  🏙️ NEW · 3D Simulator
+                </span>
+                <span className="text-2xl">🐻</span>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-teal-200 uppercase tracking-wider">
+                  Real-World Life Skills Town
+                </p>
+                <p className="text-lg font-black leading-tight text-white">
+                  Beyond Life – Real World Simulator
+                </p>
+              </div>
+              <div className="text-[11px] font-bold text-amber-300 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-white/15 w-fit">
+                🚦 Crossings · 🛒 Supermarket · 🐻 Milo Guide
+              </div>
+            </div>
+
+            <div className="p-5 flex flex-col justify-between flex-1 gap-4">
+              <div className="space-y-2">
+                <h3 className="text-lg font-black text-text group-hover:text-teal-700 transition-colors">
+                  Beyond Life 3D Town
+                </h3>
+                <p className="text-xs sm:text-sm text-text-light leading-relaxed line-clamp-2">
+                  Explore a calm, low-poly 3D town with Milo — practice road safety at pedestrian crossings and visit Beyond Fresh Mart with accessible controls.
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                  <span className="badge badge-teal">🚦 Road Safety</span>
+                  <span className="badge badge-amber">🛒 Supermarket</span>
+                  <span className="badge badge-lavender">♿ Quick-Travel</span>
+                </div>
+              </div>
+
+              <Link
+                to="/student/games?tab=beyond-life"
+                className="btn btn-primary w-full py-2.5 flex items-center justify-center gap-2 font-semibold text-sm shadow-md"
+              >
+                <Gamepad2 className="w-4 h-4" />
+                <span>Launch Beyond Life 3D</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
           {/* Card 1: Art Ability Studio Button & Info */}
           <div className="card card-interactive border-2 border-purple-200/70 hover:border-purple-400 bg-card rounded-2xl overflow-hidden flex flex-col justify-between shadow-md group transition-all duration-300">
             {/* Visual Hero Image */}
@@ -1405,6 +1597,12 @@ export default function DashboardPage() {
         signs={ISL_SIGNS}
         activeSignId={activeSign}
         onSelectSign={(id) => setActiveSign(id)}
+      />
+
+      {/* Pop-up Sensory Fidget Calm Corner for NeuroBloom */}
+      <SensoryFidgetDrawer
+        isOpen={isNeuroCalmMode && showFidgetDrawer}
+        onClose={() => setShowFidgetDrawer(false)}
       />
     </div>
   );

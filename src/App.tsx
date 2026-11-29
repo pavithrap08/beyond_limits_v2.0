@@ -31,6 +31,7 @@ import GamesPage from './pages/student/GamesPage';
 import OpportunitiesPage from './pages/student/OpportunitiesPage';
 import AiTutorPage from './pages/student/AiTutorPage';
 import SpeechTherapyPage from './pages/student/SpeechTherapyPage';
+import KindredCirclePage from './pages/student/KindredCirclePage';
 
 // Admin Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -38,6 +39,8 @@ import AdminStudentsPage from './pages/admin/AdminStudentsPage';
 import AdminStudentDetailPage from './pages/admin/AdminStudentDetailPage';
 import AdminCoursesPage from './pages/admin/AdminCoursesPage';
 import AdminArtSubmissionsPage from './pages/admin/AdminArtSubmissionsPage';
+import AdminSchemesPage from './pages/admin/AdminSchemesPage';
+import AdminPeerCirclePage from './pages/admin/AdminPeerCirclePage';
 
 export default function App() {
   return (
@@ -72,6 +75,7 @@ export default function App() {
                 <Route path="ai-tutor" element={<AiTutorPage />} />
                 <Route path="ai-tutor/:lessonId" element={<AiTutorPage />} />
                 <Route path="speech-therapy" element={<SpeechTherapyPage />} />
+                <Route path="kindred-circle" element={<KindredCirclePage />} />
                 <Route path="lesson/:id" element={<LessonPage />} />
                 <Route path="quiz/:id" element={<QuizPage />} />
                 <Route path="progress" element={<ProgressPage />} />
@@ -96,6 +100,8 @@ export default function App() {
                 <Route path="students" element={<AdminStudentsPage />} />
                 <Route path="students/:id" element={<AdminStudentDetailPage />} />
                 <Route path="courses" element={<AdminCoursesPage />} />
+                <Route path="schemes" element={<AdminSchemesPage />} />
+                <Route path="peer-circle" element={<AdminPeerCirclePage />} />
                 <Route path="art-submissions" element={<AdminArtSubmissionsPage />} />
               </Route>
 

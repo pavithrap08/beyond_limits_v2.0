@@ -15,9 +15,12 @@ import {
   FileText,
   AlertCircle,
   CheckCircle2,
+  Upload,
+  X,
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../hooks/useAuth';
+import { api } from '../services/apiClient';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -40,9 +43,83 @@ export default function RegisterPage() {
   const [govtId, setGovtId] = useState('');
   const [institution, setInstitution] = useState('');
 
+  // Gemini AI Certificate Auto-Verification
+  const [certFileName, setCertFileName] = useState('');
+  const [certPreviewUrl, setCertPreviewUrl] = useState<string | null>(null);
+  const [certBase64, setCertBase64] = useState('');
+  const [certMimeType, setCertMimeType] = useState('');
+  const [verifyingCert, setVerifyingCert] = useState(false);
+  const [certResult, setCertResult] = useState<{
+    verified: boolean;
+    reason: string;
+    extractedGovtId?: string;
+  } | null>(null);
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [registeredSuccess, setRegisteredSuccess] = useState(false);
+  const [finalVerificationStatus, setFinalVerificationStatus] = useState<string>('PENDING_VERIFICATION');
+
+  const runGeminiCertificateCheck = async (base64: string, mimeType: string) => {
+    setVerifyingCert(true);
+    setCertResult(null);
+    try {
+      const res = await api.verifyCertificate({
+        name: name.trim() || 'Student',
+        disabilityCategory,
+        govtId: govtId.trim() || undefined,
+        certificateBase64: base64,
+        certificateMimeType: mimeType,
+      });
+      setCertResult({
+        verified: res.verified,
+        reason: res.reason,
+        extractedGovtId: res.extractedGovtId,
+      });
+      if (!govtId.trim() && res.extractedGovtId) {
+        setGovtId(res.extractedGovtId);
+      }
+    } catch {
+      setCertResult({
+        verified: false,
+        reason: 'Could not scan right now — your certificate will still be reviewed by an Admin after signup.',
+      });
+    } finally {
+      setVerifyingCert(false);
+    }
+  };
+
+  const handleCertificateUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Certificate file must be under 4 MB.');
+      return;
+    }
+    setError('');
+    setCertFileName(file.name);
+    setCertMimeType(file.type || 'image/jpeg');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setCertBase64(dataUrl);
+      setCertPreviewUrl(file.type.startsWith('image/') ? dataUrl : null);
+      if (name.trim()) {
+        runGeminiCertificateCheck(dataUrl, file.type || 'image/jpeg');
+      } else {
+        setCertResult(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearCertificate = () => {
+    setCertFileName('');
+    setCertPreviewUrl(null);
+    setCertBase64('');
+    setCertMimeType('');
+    setCertResult(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +144,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register({
+      const authRes = await register({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim() || undefined,
@@ -78,12 +155,15 @@ export default function RegisterPage() {
         govtId: govtId.trim() || undefined,
         institution: institution.trim() || undefined,
         role: 'student',
+        certificateBase64: certBase64 || undefined,
+        certificateMimeType: certMimeType || undefined,
       });
 
+      setFinalVerificationStatus(authRes.user?.verificationStatus || 'PENDING_VERIFICATION');
       setRegisteredSuccess(true);
       setTimeout(() => {
         navigate('/student/dashboard');
-      }, 2000);
+      }, 2200);
     } catch (err: any) {
       setError(err?.message || 'Registration failed. Please check your information.');
     } finally {
@@ -118,11 +198,18 @@ export default function RegisterPage() {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h2 className="text-xl font-bold text-emerald-900 dark:text-emerald-200">
-              Account Created Successfully!
+              {finalVerificationStatus === 'VERIFIED'
+                ? 'Account Created & Instantly Verified! 🎉'
+                : 'Account Created Successfully!'}
             </h2>
             <p className="text-sm text-emerald-800 dark:text-emerald-300 max-w-lg mx-auto leading-relaxed">
               Welcome, <strong>{name}</strong>! Your account has been registered with status{' '}
-              <span className="font-bold underline">Pending Admin Verification</span>. Your personalized learning dashboard and age-based courses are being prepared...
+              <span className="font-bold underline">
+                {finalVerificationStatus === 'VERIFIED'
+                  ? 'Verified Divyangjan (Auto-Verified by Gemini AI)'
+                  : 'Pending Admin Verification'}
+              </span>
+              . Your personalized learning dashboard and courses are being prepared...
             </p>
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 pt-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
@@ -429,6 +516,99 @@ export default function RegisterPage() {
                       Your current learning center or &ldquo;Independent Learner&rdquo;.
                     </p>
                   </div>
+                </div>
+
+                {/* Automated Gemini AI Certificate Upload Box */}
+                <div className="p-4 rounded-2xl border-2 border-dashed border-purple-400/70 bg-purple-50/50 dark:bg-purple-950/30 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-300" />
+                      <span className="text-xs font-extrabold text-text">
+                        Instant AI Verification · Upload UDID Card or Disability Certificate
+                      </span>
+                    </div>
+                    <span className="badge badge-amber text-[10px] font-black">
+                      Gemini Vision
+                    </span>
+                  </div>
+
+                  {!certFileName ? (
+                    <label className="flex flex-col items-center justify-center py-4 px-3 rounded-xl bg-card border border-border hover:border-purple-500 transition-colors cursor-pointer text-center gap-1.5">
+                      <Upload className="w-5 h-5 text-purple-600" />
+                      <span className="text-xs font-bold text-text">
+                        Click to upload UDID Card, Hospital Certificate, or School Letter
+                      </span>
+                      <span className="text-[11px] text-text-light">
+                        JPG, PNG, WEBP, or PDF (max 4 MB) — auto-verifies your badge immediately!
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,application/pdf"
+                        onChange={handleCertificateUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-card border border-border">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {certPreviewUrl ? (
+                            <img
+                              src={certPreviewUrl}
+                              alt="Uploaded certificate preview"
+                              className="w-12 h-12 rounded-lg object-cover border border-border shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center font-black text-xs shrink-0">
+                              PDF
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-text truncate">{certFileName}</p>
+                            <p className="text-[11px] text-text-light">
+                              {verifyingCert ? 'Scanning with Gemini Vision...' : 'Ready for verification'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={verifyingCert}
+                            onClick={() => runGeminiCertificateCheck(certBase64, certMimeType)}
+                            className="btn btn-sm btn-primary text-xs"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>{verifyingCert ? 'Checking...' : 'Verify Now'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={clearCertificate}
+                            aria-label="Remove uploaded certificate"
+                            className="p-1.5 rounded-lg hover:bg-rose-100 text-text-light hover:text-rose-700 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {certResult && (
+                        <div
+                          className={`p-3 rounded-xl border text-xs font-semibold flex items-start gap-2 ${
+                            certResult.verified
+                              ? 'bg-emerald-100 border-emerald-400 text-emerald-950'
+                              : 'bg-amber-100 border-amber-400 text-amber-950'
+                          }`}
+                        >
+                          {certResult.verified ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                          )}
+                          <span>{certResult.reason}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

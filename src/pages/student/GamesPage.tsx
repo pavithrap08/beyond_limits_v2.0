@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Gamepad2,
   Sparkles,
@@ -13,6 +13,9 @@ import {
   CheckCircle2,
   Music,
 } from 'lucide-react';
+
+// Lazy-loaded 3D Real World Simulator so the main bundle stays fast & isolated
+const BeyondLifeSimulator = lazy(() => import('../../beyond-life/BeyondLifeSimulator'));
 
 interface GameCard {
   id: number;
@@ -103,7 +106,24 @@ const GAMES_CATALOG = [
 ];
 
 export default function GamesPage() {
-  const [activeTab, setActiveTab] = useState<'memory' | 'sounds' | 'catalog'>('memory');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'beyond-life' ? 'beyond-life' : 'beyond-life';
+  const [activeTab, setActiveTab] = useState<'beyond-life' | 'memory' | 'sounds' | 'catalog'>(
+    searchParams.get('tab') === 'memory'
+      ? 'memory'
+      : searchParams.get('tab') === 'sounds'
+        ? 'sounds'
+        : searchParams.get('tab') === 'catalog'
+          ? 'catalog'
+          : initialTab
+  );
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'beyond-life' || t === 'memory' || t === 'sounds' || t === 'catalog') {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
 
   // Memory Game State
   const [cards, setCards] = useState<GameCard[]>(INITIAL_CARDS);
@@ -228,18 +248,40 @@ export default function GamesPage() {
           </div>
 
           {/* Quick tab switcher */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 text-xs font-semibold">
             <button
-              onClick={() => setActiveTab('memory')}
-              className={`px-3 py-2 rounded-xl transition-all ${
+              type="button"
+              onClick={() => {
+                setActiveTab('beyond-life');
+                setSearchParams({ tab: 'beyond-life' });
+              }}
+              className={`px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                activeTab === 'beyond-life'
+                  ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                  : 'text-amber-200 hover:text-white'
+              }`}
+            >
+              🏙️ Beyond Life 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('memory');
+                setSearchParams({ tab: 'memory' });
+              }}
+              className={`px-3 py-2 rounded-xl transition-all cursor-pointer ${
                 activeTab === 'memory' ? 'bg-white text-purple-950 font-bold shadow-xs' : 'text-purple-200 hover:text-white'
               }`}
             >
               ⭐ Constellation Match
             </button>
             <button
-              onClick={() => setActiveTab('sounds')}
-              className={`px-3 py-2 rounded-xl transition-all ${
+              type="button"
+              onClick={() => {
+                setActiveTab('sounds');
+                setSearchParams({ tab: 'sounds' });
+              }}
+              className={`px-3 py-2 rounded-xl transition-all cursor-pointer ${
                 activeTab === 'sounds' ? 'bg-white text-purple-950 font-bold shadow-xs' : 'text-purple-200 hover:text-white'
               }`}
             >
@@ -256,6 +298,23 @@ export default function GamesPage() {
           </div>
         </div>
       </div>
+
+      {/* GAME 0: BEYOND LIFE – REAL WORLD SIMULATOR (LAZY-LOADED 3D TOWN) */}
+      {activeTab === 'beyond-life' && (
+        <Suspense
+          fallback={
+            <div className="card py-16 text-center space-y-3">
+              <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-sm font-bold text-text">Loading Beyond Life 3D Town…</p>
+              <p className="text-xs text-text-light">
+                Preparing accessible controls, Milo the guide, and safe streets
+              </p>
+            </div>
+          }
+        >
+          <BeyondLifeSimulator />
+        </Suspense>
+      )}
 
       {/* GAME 1: CONSTELLATION MEMORY */}
       {activeTab === 'memory' && (

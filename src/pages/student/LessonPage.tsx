@@ -22,6 +22,7 @@ import { useProgress } from '../../hooks/useProgress';
 import { useTextToSpeech } from '../../hooks/useTextToSpeech';
 import { useAccessibility } from '../../hooks/useAccessibility';
 import CourseGamifiedLab from '../../components/CourseGamifiedLab';
+import { BionicText } from '../../components/ReadingSupportOverlay';
 import ScienceInteractiveLab from '../../components/ScienceInteractiveLab';
 import BreathingBreakModal from '../../components/BreathingBreakModal';
 
@@ -36,7 +37,7 @@ export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { progress, completeLesson, updateLessonProgress, updateCourseProgress } = useProgress();
-  const { settings } = useAccessibility();
+  const { settings, updateSettings } = useAccessibility();
   const tts = useTextToSpeech();
 
   const lesson = useMemo(() => lessons.find((l) => l.id === id), [id]);
@@ -464,19 +465,47 @@ export default function LessonPage() {
                 <h2 className="text-lg font-semibold text-text">{section.title}</h2>
               </div>
 
-              {/* Simplified Explanation Accessible Toggle */}
-              <button
-                onClick={() => setSimplifiedMode(!simplifiedMode)}
-                className={`text-xs flex items-center gap-1.5 py-1 px-2.5 rounded-lg border transition-colors ${simplifiedMode
-                  ? 'bg-amber-100 text-amber-900 border-amber-300 font-semibold'
-                  : 'bg-card text-text-light hover:text-teal border-border'
+              {/* Dyslexia & Simplified Reading Toggles */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ readingRuler: !settings.readingRuler })}
+                  className={`text-xs flex items-center gap-1 py-1 px-2.5 rounded-lg border transition-colors cursor-pointer ${
+                    settings.readingRuler
+                      ? 'bg-amber-400 text-slate-950 border-amber-500 font-extrabold'
+                      : 'bg-card text-text-light hover:text-teal border-border'
                   }`}
-                aria-pressed={simplifiedMode}
-                title="Toggle bite-sized simplified explanation"
-              >
-                <Lightbulb className={`w-3.5 h-3.5 ${simplifiedMode ? 'text-amber-600 fill-amber-500' : 'text-text-light'}`} aria-hidden="true" />
-                <span>{simplifiedMode ? 'Simplified Mode ON' : 'Simplify Concepts'}</span>
-              </button>
+                  aria-pressed={Boolean(settings.readingRuler)}
+                  title="Toggle horizontal Reading Ruler guide"
+                >
+                  <span>📖 {settings.readingRuler ? 'Ruler ON' : 'Reading Ruler'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ bionicReading: !settings.bionicReading })}
+                  className={`text-xs flex items-center gap-1 py-1 px-2.5 rounded-lg border transition-colors cursor-pointer ${
+                    settings.bionicReading
+                      ? 'bg-amber-400 text-slate-950 border-amber-500 font-extrabold'
+                      : 'bg-card text-text-light hover:text-teal border-border'
+                  }`}
+                  aria-pressed={Boolean(settings.bionicReading)}
+                  title="Bold the start of each word for faster eye anchoring"
+                >
+                  <span>✨ {settings.bionicReading ? 'Bionic ON' : 'Bionic Focus'}</span>
+                </button>
+                <button
+                  onClick={() => setSimplifiedMode(!simplifiedMode)}
+                  className={`text-xs flex items-center gap-1.5 py-1 px-2.5 rounded-lg border transition-colors cursor-pointer ${simplifiedMode
+                    ? 'bg-amber-100 text-amber-900 border-amber-300 font-semibold'
+                    : 'bg-card text-text-light hover:text-teal border-border'
+                    }`}
+                  aria-pressed={simplifiedMode}
+                  title="Toggle bite-sized simplified explanation"
+                >
+                  <Lightbulb className={`w-3.5 h-3.5 ${simplifiedMode ? 'text-amber-600 fill-amber-500' : 'text-text-light'}`} aria-hidden="true" />
+                  <span>{simplifiedMode ? 'Simplified Mode ON' : 'Simplify Concepts'}</span>
+                </button>
+              </div>
             </div>
 
             {simplifiedMode && (
@@ -499,13 +528,13 @@ export default function LessonPage() {
                 if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
                   return (
                     <p key={i} className="ml-4 mb-1 text-text-light">
-                      {trimmed}
+                      <BionicText text={trimmed} enabled={Boolean(settings.bionicReading)} />
                     </p>
                   );
                 }
                 return (
                   <p key={i} className="mb-3 text-text-light leading-relaxed">
-                    {trimmed}
+                    <BionicText text={trimmed} enabled={Boolean(settings.bionicReading)} />
                   </p>
                 );
               })}

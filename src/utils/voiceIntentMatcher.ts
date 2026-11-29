@@ -485,6 +485,55 @@ export function matchVoiceIntent(
   }
 
   // -------------------------------------------------------------
+  // 10.5. MILO THE COMFORT BEAR & KINDRED CIRCLE (Emotional & Peer Support)
+  // -------------------------------------------------------------
+  if (
+    /(?:milo|comfort\s*bear|kind\s*bear|\bbear\b|comfort\s*den|kindred|emotional\s*(?:help|support)|need\s*a\s*hug|feeling\s*(?:sad|lonely|down|anxious|overwhelmed|stressed)|talk\s*to\s*(?:a\s*)?friend)/i.test(
+      clean
+    )
+  ) {
+    return {
+      matched: true,
+      intent: 'OPEN_MILO_BEAR',
+      feedbackText: 'Opening Milo the Comfort Bear in Kindred Circle',
+      spokenResponse:
+        'Opening Kindred Circle. Milo the Comfort Bear is right here listening — just tell Milo how you feel, or say send hug.',
+      destinationPath: '/student/kindred-circle?voiceBear=1',
+      nextDialogueState: 'idle',
+      shouldAutoListenAfter: false, // KindredCirclePage's dedicated Milo voice loop takes over
+    };
+  }
+
+  if (/(?:peer\s*support|peer\s*circle|peer\s*group|peers|kindred\s*circle)/i.test(clean)) {
+    return {
+      matched: true,
+      intent: 'OPEN_PEER_CIRCLE',
+      feedbackText: 'Opening Peer Support Circle',
+      spokenResponse:
+        'Opening the Peer Support Circle in Kindred Circle. Say talk to Milo anytime to visit the Comfort Bear.',
+      destinationPath: '/student/kindred-circle?tab=peers',
+      nextDialogueState: 'idle',
+      shouldAutoListenAfter: true,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 10.6. SPEECH STUDIO (Speech Therapy & Tap-to-Talk)
+  // -------------------------------------------------------------
+  if (/(?:speech\s*studio|speech\s*therapy|tap\s*to\s*talk|\baac\b|practice\s*speech|voice\s*warm\s*up)/i.test(clean)) {
+    return {
+      matched: true,
+      intent: 'OPEN_SPEECH_STUDIO',
+      feedbackText: 'Opening Speech Studio',
+      spokenResponse:
+        'Opening Speech Studio with Tap-to-Talk board, Breath Warm-Up, and Guided Sound Practice.',
+      destinationPath: '/student/speech-therapy',
+      nextDialogueState: 'idle',
+      shouldAutoListenAfter: true,
+    };
+  }
+
+  // -------------------------------------------------------------
   // 11. CONTINUE LEARNING / RESUME ACTIVE LESSON
   // E.g.: "Let's continue learning from where i left off yesterday"
   // -------------------------------------------------------------
@@ -556,13 +605,14 @@ export function matchVoiceIntent(
   // -------------------------------------------------------------
   if (/(?:what\s*can\s*i\s*say|commands?|help\s*me|voice\s*options?|what\s*should\s*i\s*say|how\s*to\s*use)/i.test(clean)) {
     const helpPrompt =
-      'You can say natural phrases anytime, like: "I wanna learn course today", "I want to study math", "Play sensory games", "Show government schemes", "My progress", "Accessibility settings", or "Where am I".';
+      'You can say natural phrases anytime, like: "Open my lessons", "AI" for AI Tutor, "Talk to Milo" for the Comfort Bear, "Peer Support", "Speech Studio", "Sensory games", "Govt schemes", "My progress", "Settings", or "Where am I".';
     return {
       matched: true,
       intent: 'HELP',
       feedbackText: helpPrompt,
       spokenResponse: helpPrompt,
       nextDialogueState: 'idle',
+      shouldAutoListenAfter: true,
     };
   }
 
@@ -619,6 +669,15 @@ export function getPageAudioOrientation(path: string): string {
   }
   if (path === '/student/opportunities') {
     return 'Arrived at Government Schemes and Jobs for Divyangjan. Filter by 4% Govt Reservation, Free ADIP assistive devices, or Scholarships.';
+  }
+  if (path.includes('/student/kindred-circle')) {
+    return 'You are in Kindred Circle with Milo the Comfort Bear and your Peer Support Circle. Just speak naturally to Milo, say Send Hug, or say Peer Circle.';
+  }
+  if (path.includes('/student/speech-therapy')) {
+    return 'You are in Speech Studio with the Tap-to-Talk board, Breath Warm-Up, Sound Practice, and Roleplay.';
+  }
+  if (path.includes('/student/ai-tutor')) {
+    return 'You are in the AI Tutor. Ask any doubt or tell me any topic you want me to teach you.';
   }
   return 'Arrived at page. Say "What can I say" for options.';
 }

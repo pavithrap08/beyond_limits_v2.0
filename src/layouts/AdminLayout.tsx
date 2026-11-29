@@ -9,6 +9,8 @@ import {
   Shield,
   BookOpen,
   Palette,
+  Briefcase,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import BrandLogo from '../components/BrandLogo';
@@ -17,6 +19,8 @@ const adminLinks = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/students', label: 'All Students', icon: Users },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+  { to: '/admin/schemes', label: 'Govt Schemes', icon: Briefcase },
+  { to: '/admin/peer-circle', label: 'Peer Circle', icon: Heart },
   { to: '/admin/art-submissions', label: 'Art Submissions', icon: Palette },
 ];
 
@@ -92,9 +96,9 @@ export default function AdminLayout() {
         Skip to main content
       </a>
 
-      {/* Desktop Sidebar with Rich Purple Gradient */}
+      {/* Desktop Sidebar with Rich Purple Gradient — Sticky full-height flush at top-0 */}
       <aside
-        className="hidden lg:flex lg:flex-col lg:w-64 fixed inset-y-0 left-0 z-30 shadow-xl"
+        className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 z-30 shadow-xl overflow-hidden"
         style={{
           background: 'linear-gradient(180deg, #3b0764 0%, #581c87 50%, #6b21a8 100%)',
         }}
@@ -163,11 +167,11 @@ export default function AdminLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:ml-64">
+      <div className="flex-1 min-w-0">
         <div className="pt-14 lg:pt-0">
           <main
             id="main-content"
-            className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-6xl"
+            className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6"
             role="main"
           >
             <Outlet />

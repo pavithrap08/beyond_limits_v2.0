@@ -1,8 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, BookOpen, Award, TrendingUp, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
+import {
+  Users,
+  BookOpen,
+  Award,
+  TrendingUp,
+  ArrowRight,
+  Sparkles,
+  CheckCircle2,
+  Trophy,
+  Download,
+  Flame,
+} from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { useAuth } from '../../hooks/useAuth';
+import { downloadCsv } from '../../utils/adminStore';
 
 interface Stats {
   totalUsers: number;
@@ -53,6 +65,24 @@ export default function AdminDashboardPage() {
         { label: 'Platform Users', value: stats.totalUsers, icon: TrendingUp, color: '#2563eb', bg: '#dbeafe' },
       ]
     : [];
+
+  const leaderboard = useMemo(
+    () =>
+      [...students].sort(
+        (a, b) => (b.totalPoints || 0) - (a.totalPoints || 0) || (b.streakDays || 0) - (a.streakDays || 0)
+      ),
+    [students]
+  );
+
+  const maxPoints = Math.max(100, leaderboard[0]?.totalPoints || 100);
+
+  const handleExportLeaderboardCsv = () => {
+    downloadCsv(
+      `beyond-limits-students-leaderboard-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Rank', 'Student ID', 'Name', 'Email', 'Learning Streak (Days)', 'Total XP Points'],
+      leaderboard.map((s, idx) => [idx + 1, s.id, s.name, s.email, s.streakDays, s.totalPoints])
+    );
+  };
 
   if (loading) {
     return (
@@ -113,6 +143,103 @@ export default function AdminDashboardPage() {
           })}
         </div>
       )}
+
+      {/* Student Leaderboard (Ranked by XP & Learning Streak) */}
+      <div className="card space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-text flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-amber-500" />
+              <span>Student Leaderboard</span>
+              <span className="badge badge-amber text-[11px]">Top Learners by XP &amp; Streak</span>
+            </h2>
+            <p className="text-xs text-text-light">
+              Live ranking of students by learning points and daily consistency
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleExportLeaderboardCsv}
+              disabled={leaderboard.length === 0}
+              className="btn btn-sm btn-outline flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+            <Link
+              to="/admin/students"
+              className="btn btn-sm btn-primary flex items-center gap-1.5"
+            >
+              <span>All Students</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {leaderboard.length === 0 ? (
+          <div className="text-center py-8 text-text-light">
+            <Trophy className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">No students registered in database yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {leaderboard.slice(0, 8).map((student, idx) => {
+              const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+              const pct = Math.max(8, Math.round(((student.totalPoints || 0) / maxPoints) * 100));
+              return (
+                <div
+                  key={student.id}
+                  className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                    idx === 0
+                      ? 'bg-amber-50/70 border-amber-300'
+                      : idx < 3
+                        ? 'bg-purple-50/50 border-purple-200'
+                        : 'bg-card border-border/60'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <span className="w-8 text-center font-black text-base shrink-0">{medal}</span>
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-700 to-fuchsia-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {student.name.charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-text truncate">{student.name}</span>
+                        <span className="text-[11px] font-mono text-text-light truncate">
+                          {student.email}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 w-full max-w-xs h-2 rounded-full bg-purple-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-purple-600 to-amber-400"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="badge badge-teal inline-flex items-center gap-1">
+                      <Flame className="w-3 h-3 text-amber-500" />
+                      {student.streakDays}d Streak
+                    </span>
+                    <span className="badge badge-amber font-black">
+                      ⭐ {student.totalPoints} XP
+                    </span>
+                    <Link
+                      to={`/admin/students/${student.id}`}
+                      className="btn btn-sm btn-ghost text-teal hover:bg-purple-100"
+                    >
+                      Report →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Students Table */}
       <div className="card">

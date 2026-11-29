@@ -22,6 +22,7 @@ import { courses, lessons } from '../../data/mockData';
 import { useProgress } from '../../hooks/useProgress';
 import { useAgeEducationRecommendations } from '../../hooks/useAgeEducationRecommendations';
 import { useVoiceNavigation } from '../../hooks/useVoiceNavigation';
+import { getCustomCourses } from '../../utils/adminStore';
 
 const iconMap: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   Calculator,
@@ -77,8 +78,27 @@ export default function LearnPage() {
   const { age, recommendedCourses } = useAgeEducationRecommendations();
   const { isListening, startListening, stopListening, dialogueState } = useVoiceNavigation();
 
+  const allCourses = useMemo(() => {
+    const customMapped = getCustomCourses().map((c) => ({
+      id: c.id,
+      title: c.title,
+      subject: c.subject,
+      level: (c.level as 'Beginner' | 'Intermediate' | 'Advanced') || 'Beginner',
+      description: c.description,
+      estimatedHours: Math.max(1, Math.round((c.estimatedMinutes || 30) / 60)),
+      lessonCount: 1,
+      lessons: ['math-1'],
+      quizIds: ['quiz-math-1'],
+      icon: 'BookOpen',
+      color: '#7c3aed',
+      imageUrl: undefined,
+      badge: 'New Admin Course',
+    }));
+    return [...customMapped, ...courses];
+  }, []);
+
   const filtered = useMemo(() => {
-    return courses.filter((course) => {
+    return allCourses.filter((course) => {
       const matchesSearch =
         !search ||
         course.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -88,7 +108,7 @@ export default function LearnPage() {
       const matchesLevel = level === 'All' || course.level === level;
       return matchesSearch && matchesSubject && matchesLevel;
     });
-  }, [search, subject, level]);
+  }, [allCourses, search, subject, level]);
 
   return (
     <div className="space-y-7 animate-fade-in pb-12">
@@ -105,7 +125,7 @@ export default function LearnPage() {
         </div>
         <div className="flex items-center gap-2">
           <span className="badge badge-teal px-3 py-1.5 text-xs font-bold shadow-xs">
-            ✨ {courses.length} Available Subjects
+            ✨ {allCourses.length} Available Subjects
           </span>
         </div>
       </div>

@@ -14,8 +14,10 @@ import {
   Calendar,
   AlertTriangle,
   Filter,
+  Download,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { downloadCsv } from '../../utils/adminStore';
 
 interface StudentUser {
   id: number;
@@ -135,6 +137,43 @@ export default function AdminStudentsPage() {
     });
   }, [students, activeTab, disabilityFilter, search]);
 
+  const handleExportCsv = () => {
+    const rowsToExport = filtered.length > 0 ? filtered : students;
+    downloadCsv(
+      `beyond-limits-students-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        'Student ID',
+        'Full Name',
+        'Email',
+        'Phone',
+        'Age',
+        'Education Tier',
+        'Disability Category',
+        'Verification Status',
+        'Govt UDID / Cert No',
+        'Institution',
+        'Learning Streak (Days)',
+        'Total XP Points',
+      ],
+      rowsToExport.map((s) => [
+        s.id,
+        s.name,
+        s.email,
+        s.phone || '',
+        s.age ?? '',
+        getEducationLabel(s.highestEducation),
+        s.disabilityCategory || 'GENERAL',
+        s.verificationStatus || 'VERIFIED',
+        s.govtId || '',
+        s.institution || '',
+        s.streakDays ?? 0,
+        s.totalPoints ?? 0,
+      ])
+    );
+    setActionSuccessMessage(`Exported ${rowsToExport.length} student records to CSV!`);
+    setTimeout(() => setActionSuccessMessage(null), 3500);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
@@ -160,6 +199,15 @@ export default function AdminStudentsPage() {
             Review student credentials, verify Government UDID / Disability certificates, and manage accessibility classifications.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={students.length === 0}
+          className="btn btn-primary btn-sm self-start sm:self-center flex items-center gap-2 shrink-0"
+        >
+          <Download className="w-4 h-4" />
+          <span>Export Students CSV ({filtered.length})</span>
+        </button>
       </div>
 
       {/* Notifications */}

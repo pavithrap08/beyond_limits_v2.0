@@ -21,6 +21,7 @@ import {
   Calendar,
   Compass,
 } from 'lucide-react';
+import { getCustomSchemes } from '../../utils/adminStore';
 
 export interface Opportunity {
   id: string;
@@ -492,9 +493,14 @@ export default function OpportunitiesPage() {
     }
   };
 
+  const allOpportunities = useMemo(
+    () => [...getCustomSchemes(), ...REAL_GOI_OPPORTUNITIES],
+    []
+  );
+
   // Filtered list
   const filteredOpportunities = useMemo(() => {
-    return REAL_GOI_OPPORTUNITIES.filter((opp) => {
+    return allOpportunities.filter((opp) => {
       // Category match
       if (activeCategory !== 'all' && opp.category !== activeCategory) {
         return false;
@@ -523,18 +529,18 @@ export default function OpportunitiesPage() {
       }
       return true;
     });
-  }, [activeCategory, searchQuery, selectedDisability]);
+  }, [allOpportunities, activeCategory, searchQuery, selectedDisability]);
 
   const categoryCounts = useMemo(() => {
     return {
-      all: REAL_GOI_OPPORTUNITIES.length,
-      jobs: REAL_GOI_OPPORTUNITIES.filter((o) => o.category === 'jobs').length,
-      subsidies: REAL_GOI_OPPORTUNITIES.filter((o) => o.category === 'subsidies').length,
-      scholarships: REAL_GOI_OPPORTUNITIES.filter((o) => o.category === 'scholarships').length,
-      loans: REAL_GOI_OPPORTUNITIES.filter((o) => o.category === 'loans').length,
-      corporate: REAL_GOI_OPPORTUNITIES.filter((o) => o.category === 'corporate').length,
+      all: allOpportunities.length,
+      jobs: allOpportunities.filter((o) => o.category === 'jobs').length,
+      subsidies: allOpportunities.filter((o) => o.category === 'subsidies').length,
+      scholarships: allOpportunities.filter((o) => o.category === 'scholarships').length,
+      loans: allOpportunities.filter((o) => o.category === 'loans').length,
+      corporate: allOpportunities.filter((o) => o.category === 'corporate').length,
     };
-  }, []);
+  }, [allOpportunities]);
 
   return (
     <div className="space-y-8 animate-fade-in pb-16">

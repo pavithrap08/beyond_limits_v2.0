@@ -18,10 +18,12 @@ import {
   Briefcase,
   Bot,
   MessageSquare,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useAccessibility } from '../hooks/useAccessibility';
 import VoiceCommandAssistant from '../components/VoiceCommandAssistant';
+import ReadingSupportOverlay from '../components/ReadingSupportOverlay';
 import BrandLogo from '../components/BrandLogo';
 import { VoiceNavigationProvider } from '../context/VoiceNavigationContext';
 
@@ -30,6 +32,7 @@ const sidebarLinks = [
   { to: '/student/learn', label: 'My Lessons', icon: BookOpen },
   { to: '/student/ai-tutor', label: 'AI Tutor', icon: Bot },
   { to: '/student/speech-therapy', label: 'Speech Studio', icon: MessageSquare },
+  { to: '/student/kindred-circle', label: 'Kindred Circle', icon: Heart },
   { to: '/student/art', label: 'Art Studio', icon: Palette },
   { to: '/student/games', label: 'Sensory Games', icon: Gamepad2 },
   { to: '/student/opportunities', label: 'Govt Schemes & Jobs', icon: Briefcase },
@@ -69,14 +72,14 @@ export default function StudentLayout() {
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
         {sidebarLinks.map((link) => (
           <NavLink
             key={link.to}
             to={link.to}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-sm transition-all duration-150 ${
+              `flex items-center gap-2.5 px-3 py-1.5 rounded-xl font-medium text-[13px] transition-all duration-150 ${
                 isActive
                   ? 'bg-white text-purple-900 shadow-md font-bold'
                   : 'text-purple-100 hover:bg-white/10 hover:text-white'
@@ -267,6 +270,9 @@ export default function StudentLayout() {
 
       {/* Global Voice Command Assistant Component */}
       <VoiceCommandAssistant />
+
+      {/* Global Dyslexia Reading Ruler Overlay */}
+      <ReadingSupportOverlay />
     </div>
   </VoiceNavigationProvider>
 );

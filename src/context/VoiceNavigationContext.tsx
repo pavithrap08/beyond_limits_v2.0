@@ -396,10 +396,29 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
           return true;
         }
         const helpMsg =
-          'Here is what you can say, Champ: Open my lessons, Start quiz, Repeat, Skip, Go back, Pause, or ask me to explain any topic like photosynthesis!';
+          'Here is what you can say, Champ: Open my lessons, AI for Tutor mode, Talk to Milo for the Comfort Bear, Peer Support, Speech Studio, Start quiz, Go back, Pause, or ask me any topic!';
         setFeedback(helpMsg);
         speakFeedback(helpMsg, true);
         return true;
+      }
+
+      // Kindred Circle / Milo Comfort Bear in-page voice actions
+      if (/(?:send\s*(?:a\s*)?hug|hug\s*milo|give\s*(?:a\s*)?hug|bear\s*hug)/i.test(cleanHeard)) {
+        if (dispatchVoiceAction('hug')) {
+          setFeedback('Sending Milo a warm bear hug...');
+          return true;
+        }
+      }
+      if (/(?:gentle\s*hug|honey\s*pep\s*talk|pep\s*talk|quiet\s*den)/i.test(cleanHeard)) {
+        const vibe = /pep\s*talk/i.test(cleanHeard)
+          ? 'peptalk'
+          : /quiet\s*den/i.test(cleanHeard)
+            ? 'quiet'
+            : 'hug';
+        if (dispatchVoiceAction('vibe', { vibe })) {
+          setFeedback(`Switched Milo's vibe.`);
+          return true;
+        }
       }
 
       // Active Mission math voice triggers ("add one", "plus one", "share slice", "minus one")
@@ -457,14 +476,20 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
         }
 
         if (match.destinationPath) {
-          const isNavigatingToNewPage = location.pathname !== match.destinationPath;
-          if (isNavigatingToNewPage) {
+          const destBase = match.destinationPath.split('?')[0];
+          const isNavigatingToNewPage = location.pathname !== destBase;
+          if (isNavigatingToNewPage || match.destinationPath.includes('?')) {
             navigate(match.destinationPath);
           }
-          // In Sound Explorer, let the destination page speak its own orientation if navigating,
-          // otherwise speak response and re-arm listening cleanly
-          if (!isNavigatingToNewPage || !isSoundExplorer) {
-            speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? isSoundExplorer);
+          // Speak confirmation & auto-listen in EchoVerse everywhere (except dedicated voice-chat pages which open their own mic!)
+          const usesDedicatedConversationalMic =
+            match.destinationPath.includes('voiceTutor=1') ||
+            match.destinationPath.includes('voiceBear=1');
+          const shouldReListen = usesDedicatedConversationalMic
+            ? false
+            : (match.shouldAutoListenAfter ?? isSoundExplorer);
+          if (match.spokenResponse) {
+            speakFeedback(match.spokenResponse, shouldReListen);
           }
         } else if (match.spokenResponse) {
           speakFeedback(match.spokenResponse, match.shouldAutoListenAfter ?? isSoundExplorer);
@@ -615,13 +640,25 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Global Escape (stop speech immediately) + Alt+V shortcut
+  // Global Escape (stop speech immediately), Alt+V shortcut, and Spacebar in EchoVerse anywhere!
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable;
+
       if (e.key === 'Escape' && (isSpeakingRef.current || isListening)) {
         stopSpeaking();
         stopListening();
       } else if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault();
+        if (isListening) stopListening();
+        else startListening();
+      } else if (
+        e.code === 'Space' &&
+        !isTyping &&
+        document.body.classList.contains('mode-blind-audio') &&
+        location.pathname !== '/student/dashboard' // Dashboard has its own Spacebar handler
+      ) {
         e.preventDefault();
         if (isListening) stopListening();
         else startListening();
@@ -630,7 +667,7 @@ export function VoiceNavigationProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isListening, startListening, stopListening, stopSpeaking]);
+  }, [isListening, startListening, stopListening, stopSpeaking, location.pathname]);
 
   // Command rules catalogue for help and quick shortcuts
   const commandRules: VoiceCommandRule[] = [
