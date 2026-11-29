@@ -57,29 +57,18 @@ export default function LessonPage() {
   const [viewMode, setViewMode] = useState<'reading' | 'game'>('game');
   const [showBreakModal, setShowBreakModal] = useState(false);
 
-  if (!lesson || !course) {
-    return (
-      <div className="text-center py-16 animate-fade-in">
-        <h1 className="text-2xl font-bold text-text mb-2">Lesson Not Found</h1>
-        <p className="text-text-light mb-6">We could not find this lesson.</p>
-        <Link to="/student/learn" className="btn btn-primary">
-          Browse Courses
-        </Link>
-      </div>
-    );
-  }
+  const section = lesson?.sections[currentSection];
+  const isLastSection = lesson ? currentSection === lesson.sections.length - 1 : false;
+  const isCompleted = lesson ? progress.completedLessons.includes(lesson.id) : false;
+  const sectionStyle = section ? sectionTypeStyles[section.type] || sectionTypeStyles.text : sectionTypeStyles.text;
 
-  const section = lesson.sections[currentSection];
-  const isLastSection = currentSection === lesson.sections.length - 1;
-  const isCompleted = progress.completedLessons.includes(lesson.id);
-  const sectionStyle = sectionTypeStyles[section.type] || sectionTypeStyles.text;
-
-  const totalCourseLessons = lessons.filter((l) => l.courseId === course.id).length;
-  const completedCourseLessons = lessons.filter(
-    (l) => l.courseId === course.id && progress.completedLessons.includes(l.id)
-  ).length;
+  const totalCourseLessons = course ? lessons.filter((l) => l.courseId === course.id).length : 1;
+  const completedCourseLessons = course
+    ? lessons.filter((l) => l.courseId === course.id && progress.completedLessons.includes(l.id)).length
+    : 0;
 
   const handleNext = useCallback(() => {
+    if (!lesson || !course) return;
     if (isLastSection) {
       // Complete lesson
       completeLesson(lesson.id);
@@ -116,6 +105,7 @@ export default function LessonPage() {
   ]);
 
   const handlePrev = useCallback(() => {
+    if (!lesson) return;
     if (currentSection > 0) {
       const prev = currentSection - 1;
       setCurrentSection(prev);
@@ -123,7 +113,7 @@ export default function LessonPage() {
       tts.stop();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [currentSection, lesson.id, updateLessonProgress, tts]);
+  }, [currentSection, lesson, updateLessonProgress, tts]);
 
   // Voice In-Lesson Reading Controls (Feature 3 for Blind Accessibility)
   useEffect(() => {
@@ -176,6 +166,18 @@ export default function LessonPage() {
       window.removeEventListener('bl-voice-show-text', onShowText);
     };
   }, [section, handleNext, handlePrev, tts]);
+
+  if (!lesson || !course || !section) {
+    return (
+      <div className="text-center py-16 animate-fade-in">
+        <h1 className="text-2xl font-bold text-text mb-2">Lesson Not Found</h1>
+        <p className="text-text-light mb-6">We could not find this lesson.</p>
+        <Link to="/student/learn" className="btn btn-primary">
+          Browse Courses
+        </Link>
+      </div>
+    );
+  }
 
   const goToSection = (index: number) => {
     setCurrentSection(index);

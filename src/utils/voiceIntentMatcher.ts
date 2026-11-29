@@ -22,7 +22,7 @@ export interface MatchResult {
 export function normalizeSpokenText(raw: string): string {
   return raw
     .toLowerCase()
-    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, ' ')
+    .replace(/[.,/#!$%^&*;:{}=\-_`~()?]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
