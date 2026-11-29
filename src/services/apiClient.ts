@@ -272,4 +272,115 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  // Kindred Peer Circle (MySQL-backed)
+  getPeerPosts: () => request<any[]>('/peer-posts'),
+  createPeerPost: (post: any) =>
+    request<any>('/peer-posts', {
+      method: 'POST',
+      body: JSON.stringify(post),
+    }),
+  replyToPeerPost: (postId: string, reply: any) =>
+    request<any>(`/peer-posts/${postId}/reply`, {
+      method: 'POST',
+      body: JSON.stringify(reply),
+    }),
+  reactToPeerPost: (postId: string, reaction: string, remove = false) =>
+    request<any>(`/peer-posts/${postId}/react`, {
+      method: 'POST',
+      body: JSON.stringify({ reaction, remove }),
+    }),
+  deletePeerPost: (postId: string) =>
+    request<any>(`/peer-posts/${postId}`, {
+      method: 'DELETE',
+    }),
+
+  // Government Schemes (MySQL-backed)
+  getSchemes: () => request<any[]>('/schemes'),
+  createScheme: (scheme: any) =>
+    request<any>('/schemes', {
+      method: 'POST',
+      body: JSON.stringify(scheme),
+    }),
+  deleteScheme: (schemeId: string) =>
+    request<any>(`/schemes/${schemeId}`, {
+      method: 'DELETE',
+    }),
+
+  // Admin Course Creation / Deletion (MySQL-backed)
+  adminCreateCourse: (course: {
+    id?: string;
+    title: string;
+    subject: string;
+    level: string;
+    estimatedMinutes: number;
+    description: string;
+  }) =>
+    request<any>('/admin/courses', {
+      method: 'POST',
+      body: JSON.stringify(course),
+    }),
+  adminDeleteCourse: (courseId: string) =>
+    request<any>(`/admin/courses/${courseId}`, {
+      method: 'DELETE',
+    }),
+
+  // Beyond Life 3D Simulator Progress (MySQL-backed)
+  getBeyondLifeProgress: () =>
+    request<{
+      userId: number;
+      supermarketDone: boolean;
+      roadDone: boolean;
+      busDone: boolean;
+      bankDone: boolean;
+      healthcareDone: boolean;
+      rewardClaimed: boolean;
+      visitedZones: string[];
+    }>('/beyond-life/progress'),
+  saveBeyondLifeProgress: (progress: {
+    supermarketDone?: boolean;
+    roadDone?: boolean;
+    busDone?: boolean;
+    bankDone?: boolean;
+    healthcareDone?: boolean;
+    rewardClaimed?: boolean;
+    visitedZones?: string[];
+  }) =>
+    request<any>('/beyond-life/progress', {
+      method: 'PUT',
+      body: JSON.stringify(progress),
+    }),
+
+  // Progress Report Emails (SMTP + Preview fallback)
+  adminEmailStudentReport: (userId: number, payload: { toEmail: string; note?: string }) =>
+    request<{
+      sent: boolean;
+      mode: string;
+      recipient: string;
+      subject: string;
+      studentName: string;
+      plainText: string;
+      htmlPreview: string;
+      smtpConfigured: boolean;
+      message: string;
+    }>(`/admin/users/${userId}/email-report`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  emailMyProgressReport: (payload: { toEmail: string; note?: string }) =>
+    request<{
+      sent: boolean;
+      mode: string;
+      recipient: string;
+      subject: string;
+      studentName: string;
+      plainText: string;
+      htmlPreview: string;
+      smtpConfigured: boolean;
+      message: string;
+    }>('/progress/email-report', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

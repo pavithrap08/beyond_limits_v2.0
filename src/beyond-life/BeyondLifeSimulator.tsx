@@ -120,6 +120,76 @@ export default function BeyondLifeSimulator() {
     };
   }, []);
 
+  // Load persisted Beyond Life mission progress from MySQL (with localStorage fallback)
+  const hydratedProgressRef = useRef(false);
+  useEffect(() => {
+    const applyProgress = (p: {
+      supermarketDone?: boolean;
+      roadDone?: boolean;
+      busDone?: boolean;
+      bankDone?: boolean;
+      healthcareDone?: boolean;
+      rewardClaimed?: boolean;
+      visitedZones?: string[];
+    }) => {
+      if (p.supermarketDone) setSupermarketMissionDone(true);
+      if (p.roadDone) setRoadMissionDone(true);
+      if (p.busDone) setBusMissionDone(true);
+      if (p.bankDone) setBankMissionDone(true);
+      if (p.healthcareDone) setHealthcareMissionDone(true);
+      if (p.rewardClaimed) setRewardClaimed(true);
+      if (Array.isArray(p.visitedZones) && p.visitedZones.length > 0) {
+        setVisitedZones((prev) => Array.from(new Set([...prev, ...p.visitedZones!])));
+      }
+    };
+
+    try {
+      const cached = localStorage.getItem('bl_beyond_life_progress');
+      if (cached) applyProgress(JSON.parse(cached));
+    } catch {}
+
+    api
+      .getBeyondLifeProgress()
+      .then((remote) => {
+        if (remote) {
+          applyProgress(remote);
+          try {
+            localStorage.setItem('bl_beyond_life_progress', JSON.stringify(remote));
+          } catch {}
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        hydratedProgressRef.current = true;
+      });
+  }, []);
+
+  // Sync Beyond Life progress to MySQL & localStorage whenever a mission or zone updates
+  useEffect(() => {
+    if (!hydratedProgressRef.current) return;
+    const payload = {
+      supermarketDone: supermarketMissionDone,
+      roadDone: roadMissionDone,
+      busDone: busMissionDone,
+      bankDone: bankMissionDone,
+      healthcareDone: healthcareMissionDone,
+      rewardClaimed,
+      visitedZones,
+    };
+    try {
+      localStorage.setItem('bl_beyond_life_progress', JSON.stringify(payload));
+    } catch {}
+    api.saveBeyondLifeProgress(payload).catch(() => {});
+  }, [
+    supermarketMissionDone,
+    roadMissionDone,
+    busMissionDone,
+    bankMissionDone,
+    healthcareMissionDone,
+    rewardClaimed,
+    visitedZones,
+  ]);
+
   // Gentle automatic traffic signal cycle every 9 seconds
   useEffect(() => {
     const id = window.setInterval(() => {

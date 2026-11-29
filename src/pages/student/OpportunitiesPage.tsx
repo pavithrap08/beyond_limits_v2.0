@@ -22,6 +22,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { getCustomSchemes } from '../../utils/adminStore';
+import { api } from '../../services/apiClient';
 
 export interface Opportunity {
   id: string;
@@ -493,10 +494,24 @@ export default function OpportunitiesPage() {
     }
   };
 
-  const allOpportunities = useMemo(
-    () => [...getCustomSchemes(), ...REAL_GOI_OPPORTUNITIES],
-    []
-  );
+  const [remoteSchemes, setRemoteSchemes] = useState<Opportunity[]>(() => getCustomSchemes());
+
+  useEffect(() => {
+    api
+      .getSchemes()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setRemoteSchemes(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const allOpportunities = useMemo(() => {
+    const seen = new Set(remoteSchemes.map((s) => s.id));
+    const localOnly = getCustomSchemes().filter((s) => !seen.has(s.id));
+    return [...remoteSchemes, ...localOnly, ...REAL_GOI_OPPORTUNITIES];
+  }, [remoteSchemes]);
 
   // Filtered list
   const filteredOpportunities = useMemo(() => {

@@ -59,31 +59,31 @@ const BEAR_VIBES: Array<{
   desc: string;
   instruction: string;
 }> = [
-  {
-    id: 'hug',
-    emoji: '🐻',
-    label: 'Gentle Hug',
-    desc: 'Warm, unhurried listening',
-    instruction:
-      'You are Milo, a warm, gentle, plush comfort bear friend in a safe student support space called Kindred Circle. Never say you are an AI or bot. Speak in 2 to 3 short, cozy, empathetic sentences that validate feelings like a caring bear friend, and end with one gentle, low-pressure question.',
-  },
-  {
-    id: 'peptalk',
-    emoji: '🍯',
-    label: 'Honey Pep Talk',
-    desc: 'Sweet encouragement & tiny wins',
-    instruction:
-      'You are Milo, an encouraging, warm comfort bear friend in Kindred Circle. Never say you are an AI or bot. Celebrate the student warmly in 2 to 3 upbeat, gentle sentences, remind them small steps count, and end with one kind question.',
-  },
-  {
-    id: 'quiet',
-    emoji: '🌙',
-    label: 'Quiet Den',
-    desc: 'Calm grounding when overwhelmed',
-    instruction:
-      'You are Milo, a calm, soothing comfort bear friend in Kindred Circle. Never say you are an AI or bot. Keep your reply super soft, slow, and grounding in 2 short sentences (suggesting a slow breath or cozy pause), and end with one gentle check-in.',
-  },
-];
+    {
+      id: 'hug',
+      emoji: '🐻',
+      label: 'Gentle Hug',
+      desc: 'Warm, unhurried listening',
+      instruction:
+        'You are Milo, a warm, gentle, plush comfort bear friend in a safe student support space called Kindred Circle. Never say you are an AI or bot. Speak in 2 to 3 short, cozy, empathetic sentences that validate feelings like a caring bear friend, and end with one gentle, low-pressure question.',
+    },
+    {
+      id: 'peptalk',
+      emoji: '🍯',
+      label: 'Honey Pep Talk',
+      desc: 'Sweet encouragement & tiny wins',
+      instruction:
+        'You are Milo, an encouraging, warm comfort bear friend in Kindred Circle. Never say you are an AI or bot. Celebrate the student warmly in 2 to 3 upbeat, gentle sentences, remind them small steps count, and end with one kind question.',
+    },
+    {
+      id: 'quiet',
+      emoji: '🌙',
+      label: 'Quiet Den',
+      desc: 'Calm grounding when overwhelmed',
+      instruction:
+        'You are Milo, a calm, soothing comfort bear friend in Kindred Circle. Never say you are an AI or bot. Keep your reply super soft, slow, and grounding in 2 short sentences (suggesting a slow breath or cozy pause), and end with one gentle check-in.',
+    },
+  ];
 
 const MOOD_STARTERS = [
   { emoji: '🌊', text: 'I feel a little overwhelmed today.' },
@@ -143,8 +143,8 @@ export default function KindredCirclePage() {
   const bearSilenceTimerRef = useRef<number | null>(null);
   const bearTranscriptBufRef = useRef<string>('');
   const bearSentTurnRef = useRef<boolean>(false);
-  const startBearVoiceRef = useRef<() => void>(() => {});
-  const sendToMiloRef = useRef<(t: string) => void>(() => {});
+  const startBearVoiceRef = useRef<() => void>(() => { });
+  const sendToMiloRef = useRef<(t: string) => void>(() => { });
 
   useEffect(() => {
     if (tabParam === 'peers') setActiveTab('peers');
@@ -437,8 +437,20 @@ export default function KindredCirclePage() {
     return () => window.removeEventListener('bl-voice-action', onVoiceAction);
   }, [handleSendHug, speakSoftly, handsFreeBearMode]);
 
-  // --- Peer Support Circle State (persisted & visible to Admin moderation) ---
+  // --- Peer Support Circle State (synced with MySQL + localStorage cache) ---
   const [posts, setPosts] = useState<PeerPost[]>(() => getSharedPeerPosts());
+
+  useEffect(() => {
+    api
+      .getPeerPosts()
+      .then((remote) => {
+        if (Array.isArray(remote) && remote.length > 0) {
+          setPosts(remote);
+          saveSharedPeerPosts(remote);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     saveSharedPeerPosts(posts);
@@ -499,14 +511,17 @@ export default function KindredCirclePage() {
       replies: [],
     };
     setPosts((prev) => [created, ...prev]);
+    api.createPeerPost(created).catch(() => {});
     setNewPostText('');
   };
 
   const toggleReaction = (postId: string, key: keyof PeerPost['reactions']) => {
+    let wasAlready = false;
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
         const already = p.myReactions.includes(key);
+        wasAlready = already;
         return {
           ...p,
           reactions: {
@@ -517,6 +532,7 @@ export default function KindredCirclePage() {
         };
       })
     );
+    api.reactToPeerPost(postId, key, wasAlready).catch(() => {});
   };
 
   const handleSuggestKindReplies = async (post: PeerPost) => {
@@ -555,25 +571,24 @@ export default function KindredCirclePage() {
   const handleAddReply = (postId: string, textOverride?: string) => {
     const text = (textOverride ?? replyDrafts[postId] ?? '').trim();
     if (!text) return;
+    const newReply = {
+      id: `r-${Date.now()}`,
+      author: user?.name || 'Alex Rivera',
+      badge: 'Kindred Peer',
+      text,
+      time: 'Just now',
+    };
     setPosts((prev) =>
       prev.map((p) =>
         p.id === postId
           ? {
               ...p,
-              replies: [
-                ...p.replies,
-                {
-                  id: `r-${Date.now()}`,
-                  author: user?.name || 'Alex Rivera',
-                  badge: 'Kindred Peer',
-                  text,
-                  time: 'Just now',
-                },
-              ],
+              replies: [...p.replies, newReply],
             }
           : p
       )
     );
+    api.replyToPeerPost(postId, newReply).catch(() => {});
     setReplyDrafts((prev) => ({ ...prev, [postId]: '' }));
   };
 
@@ -604,11 +619,10 @@ export default function KindredCirclePage() {
             <button
               type="button"
               onClick={() => setActiveTab('bear')}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'bear'
-                  ? 'bg-amber-400 text-slate-950 shadow-md'
-                  : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
-              }`}
+              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'bear'
+                ? 'bg-amber-400 text-slate-950 shadow-md'
+                : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
+                }`}
             >
               <span>🐻</span>
               <span>Milo&apos;s Comfort Den</span>
@@ -616,11 +630,10 @@ export default function KindredCirclePage() {
             <button
               type="button"
               onClick={() => setActiveTab('peers')}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'peers'
-                  ? 'bg-amber-400 text-slate-950 shadow-md'
-                  : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
-              }`}
+              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'peers'
+                ? 'bg-amber-400 text-slate-950 shadow-md'
+                : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
+                }`}
             >
               <Users className="w-4 h-4" />
               <span>Peer Support Circle</span>
@@ -674,9 +687,8 @@ export default function KindredCirclePage() {
                   </span>
                 )}
                 <div
-                  className={`w-24 h-24 rounded-full bg-amber-300/20 border-2 border-amber-300/70 flex items-center justify-center shadow-xl transition-transform duration-300 ${
-                    miloThinking ? 'scale-105' : showHeartBurst ? 'scale-110' : 'scale-100'
-                  }`}
+                  className={`w-24 h-24 rounded-full bg-amber-300/20 border-2 border-amber-300/70 flex items-center justify-center shadow-xl transition-transform duration-300 ${miloThinking ? 'scale-105' : showHeartBurst ? 'scale-110' : 'scale-100'
+                    }`}
                 >
                   <span className="text-6xl select-none" role="img" aria-label="Milo the Comfort Bear">
                     🐻
@@ -715,19 +727,17 @@ export default function KindredCirclePage() {
                       key={v.id}
                       type="button"
                       onClick={() => setBearVibe(v.id)}
-                      className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                        bearVibe === v.id
-                          ? 'bg-amber-400 text-slate-950 border-amber-300 font-extrabold shadow-xs'
-                          : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                      }`}
+                      className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${bearVibe === v.id
+                        ? 'bg-amber-400 text-slate-950 border-amber-300 font-extrabold shadow-xs'
+                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                        }`}
                     >
                       <span className="text-lg">{v.emoji}</span>
                       <div className="min-w-0">
                         <p className="text-xs font-extrabold leading-tight">{v.label}</p>
                         <p
-                          className={`text-[11px] truncate ${
-                            bearVibe === v.id ? 'text-slate-900/80' : 'text-amber-100/80'
-                          }`}
+                          className={`text-[11px] truncate ${bearVibe === v.id ? 'text-slate-900/80' : 'text-amber-100/80'
+                            }`}
                         >
                           {v.desc}
                         </p>
@@ -767,11 +777,10 @@ export default function KindredCirclePage() {
               <button
                 type="button"
                 onClick={() => setReadAloud((r) => !r)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer ${
-                  readAloud
-                    ? 'bg-amber-400 text-slate-950 border-amber-500'
-                    : 'bg-card text-text-light border-border'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer ${readAloud
+                  ? 'bg-amber-400 text-slate-950 border-amber-500'
+                  : 'bg-card text-text-light border-border'
+                  }`}
               >
                 {readAloud ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                 <span>{readAloud ? 'Voice ON' : 'Read Aloud'}</span>
@@ -793,11 +802,10 @@ export default function KindredCirclePage() {
                       </span>
                     )}
                     <div
-                      className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
-                        isMilo
-                          ? 'bg-amber-50 border border-amber-300 text-slate-900 rounded-bl-sm'
-                          : 'bg-purple-800 text-white rounded-br-sm'
-                      }`}
+                      className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${isMilo
+                        ? 'bg-amber-50 border border-amber-300 text-slate-900 rounded-bl-sm'
+                        : 'bg-purple-800 text-white rounded-br-sm'
+                        }`}
                     >
                       <p>{msg.text}</p>
                       <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] opacity-70">
@@ -854,11 +862,10 @@ export default function KindredCirclePage() {
                 onClick={handleVoiceToMilo}
                 aria-label="Speak to Milo"
                 title="Speak to Milo"
-                className={`p-2.5 rounded-xl border cursor-pointer transition-colors ${
-                  isListening
-                    ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
-                    : 'bg-sage/50 hover:bg-sage text-text border-border/60'
-                }`}
+                className={`p-2.5 rounded-xl border cursor-pointer transition-colors ${isListening
+                  ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
+                  : 'bg-sage/50 hover:bg-sage text-text border-border/60'
+                  }`}
               >
                 {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
@@ -917,11 +924,10 @@ export default function KindredCirclePage() {
                     key={t.id}
                     type="button"
                     onClick={() => setNewPostTopic(t.id)}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold border cursor-pointer ${
-                      newPostTopic === t.id
-                        ? 'bg-purple-800 text-white border-purple-500'
-                        : 'bg-card text-text-light border-border/50 hover:border-purple-400'
-                    }`}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold border cursor-pointer ${newPostTopic === t.id
+                      ? 'bg-purple-800 text-white border-purple-500'
+                      : 'bg-card text-text-light border-border/50 hover:border-purple-400'
+                      }`}
                   >
                     {t.label}
                   </button>
@@ -986,11 +992,10 @@ export default function KindredCirclePage() {
                   key={f.id}
                   type="button"
                   onClick={() => setTopicFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${
-                    topicFilter === f.id
-                      ? 'bg-purple-800 text-white border-purple-500 shadow-xs'
-                      : 'bg-card text-text border-border/50 hover:border-purple-400'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${topicFilter === f.id
+                    ? 'bg-purple-800 text-white border-purple-500 shadow-xs'
+                    : 'bg-card text-text border-border/50 hover:border-purple-400'
+                    }`}
                 >
                   {f.label}
                 </button>
@@ -1044,11 +1049,10 @@ export default function KindredCirclePage() {
                             key={r.key}
                             type="button"
                             onClick={() => toggleReaction(post.id, r.key)}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                              active
-                                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
-                                : 'bg-sage/40 hover:bg-sage text-text border-border/40'
-                            }`}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${active
+                              ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
+                              : 'bg-sage/40 hover:bg-sage text-text border-border/40'
+                              }`}
                           >
                             {r.emoji} {r.label} ({post.reactions[r.key]})
                           </button>

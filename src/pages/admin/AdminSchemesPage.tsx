@@ -1,12 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Briefcase, Plus, Trash2, ExternalLink, CheckCircle2, X, Sparkles } from 'lucide-react';
 import { REAL_GOI_OPPORTUNITIES, type Opportunity } from '../student/OpportunitiesPage';
 import { getCustomSchemes, addCustomScheme, deleteCustomScheme } from '../../utils/adminStore';
+import { api } from '../../services/apiClient';
 
 export default function AdminSchemesPage() {
   const [customSchemes, setCustomSchemes] = useState<Opportunity[]>(() => getCustomSchemes());
   const [showForm, setShowForm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getSchemes()
+      .then((remote) => {
+        if (Array.isArray(remote) && remote.length > 0) {
+          setCustomSchemes(remote);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [title, setTitle] = useState('');
   const [department, setDepartment] = useState('DEPwD · Govt of India');
@@ -54,6 +66,7 @@ export default function AdminSchemesPage() {
 
     addCustomScheme(newScheme);
     setCustomSchemes((prev) => [newScheme, ...prev]);
+    api.createScheme(newScheme).catch(() => {});
     setTitle('');
     setSubsidyAmount('');
     setSummary('');
@@ -65,6 +78,7 @@ export default function AdminSchemesPage() {
   const handleDelete = (id: string) => {
     deleteCustomScheme(id);
     setCustomSchemes((prev) => prev.filter((s) => s.id !== id));
+    api.deleteScheme(id).catch(() => {});
   };
 
   const allSchemes = [...customSchemes, ...REAL_GOI_OPPORTUNITIES];

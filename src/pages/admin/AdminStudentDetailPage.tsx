@@ -10,9 +10,11 @@ import {
   Download,
   Flame,
   ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { downloadCsv } from '../../utils/adminStore';
+import EmailProgressReportModal from '../../components/EmailProgressReportModal';
 
 interface LessonProgress {
   id: number;
@@ -52,6 +54,7 @@ export default function AdminStudentDetailPage() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -146,15 +149,33 @@ export default function AdminStudentDetailPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Students</span>
         </Link>
-        <button
-          type="button"
-          onClick={handleExportStudentReport}
-          className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
-        >
-          <Download className="w-4 h-4" />
-          <span>Export Student Report (CSV)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEmailModalOpen(true)}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+          >
+            <Mail className="w-4 h-4" />
+            <span>Email Progress Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportStudentReport}
+            className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Student Report (CSV)</span>
+          </button>
+        </div>
       </div>
+
+      <EmailProgressReportModal
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        studentName={student.name}
+        defaultEmail={student.email}
+        onSend={(toEmail, note) => api.adminEmailStudentReport(student.id, { toEmail, note })}
+      />
 
       {/* Student Profile Card */}
       <div className="card border-border bg-card p-6 sm:p-8">

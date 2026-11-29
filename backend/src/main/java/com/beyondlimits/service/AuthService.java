@@ -11,6 +11,8 @@ import com.beyondlimits.model.UserAchievement;
 import com.beyondlimits.repository.AccessibilitySettingsRepository;
 import com.beyondlimits.repository.UserAchievementRepository;
 import com.beyondlimits.repository.UserRepository;
+import com.beyondlimits.security.JwtUtil;
+import com.beyondlimits.security.PasswordUtil;
 import com.beyondlimits.service.llm.GeminiLlmService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,17 +35,20 @@ public class AuthService {
     private final UserAchievementRepository userAchievementRepository;
     private final GeminiLlmService geminiLlmService;
     private final ObjectMapper objectMapper;
+    private final JwtUtil jwtUtil;
 
     public AuthService(UserRepository userRepository,
                        AccessibilitySettingsRepository settingsRepository,
                        UserAchievementRepository userAchievementRepository,
                        GeminiLlmService geminiLlmService,
-                       ObjectMapper objectMapper) {
+                       ObjectMapper objectMapper,
+                       JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.userAchievementRepository = userAchievementRepository;
         this.geminiLlmService = geminiLlmService;
         this.objectMapper = objectMapper;
+        this.jwtUtil = jwtUtil;
     }
 
     @Transactional
@@ -51,14 +56,20 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
-        if (!user.getPassword().equals(request.getPassword())) {
+        if (!PasswordUtil.matches(request.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Invalid email or password");
+        }
+
+        // Transparently upgrade legacy plaintext passwords to salted PBKDF2-SHA256
+        if (!PasswordUtil.isHashed(user.getPassword())) {
+            user.setPassword(PasswordUtil.hash(request.getPassword()));
+            userRepository.save(user);
         }
 
         AccessibilitySettings settings = settingsRepository.findByUserId(user.getId())
                 .orElseGet(() -> settingsRepository.save(new AccessibilitySettings(user.getId())));
 
-        String token = "bl_" + UUID.randomUUID().toString().replace("-", "");
+        String token = jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole());
         return new AuthResponse(token, new UserDto(user), new SettingsDto(settings));
     }
 
@@ -69,7 +80,8 @@ public class AuthService {
             throw new IllegalArgumentException("An account with this email already exists");
         }
 
-        User user = new User(email, request.getPassword(), request.getName().trim(), "Alex Rivera", request.getRole());
+        String hashedPassword = PasswordUtil.hash(request.getPassword());
+        User user = new User(email, hashedPassword, request.getName().trim(), "Alex Rivera", request.getRole());
         user.setPhone(request.getPhone());
         user.setAge(request.getAge() != null ? request.getAge() : 16);
         user.setHighestEducation(request.getHighestEducation() != null ? request.getHighestEducation() : "SECONDARY_6_12");
@@ -120,8 +132,19 @@ public class AuthService {
         // Grant initial welcome achievement
         userAchievementRepository.save(new UserAchievement(user.getId(), "first-step"));
 
-        String token = "bl_" + UUID.randomUUID().toString().replace("-", "");
+        String token = jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole());
         return new AuthResponse(token, new UserDto(user), new SettingsDto(settings));
+    }
+
+    public User getUserByIdOrDefault(Long userId) {
+        if (userId != null) {
+            return userRepository.findById(userId).orElseGet(this::getDefaultUser);
+        }
+        return getDefaultUser();
+    }
+
+    public String issueTokenForUser(User user) {
+        return jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole());
     }
 
     /**

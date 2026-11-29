@@ -2,6 +2,7 @@ package com.beyondlimits.config;
 
 import com.beyondlimits.model.*;
 import com.beyondlimits.repository.*;
+import com.beyondlimits.security.PasswordUtil;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ public class DataInitializer implements CommandLineRunner {
     private final UserAchievementRepository userAchievementRepository;
     private final LessonProgressRepository lessonProgressRepository;
     private final ArtSubmissionRepository artSubmissionRepository;
+    private final PeerPostRepository peerPostRepository;
 
     public DataInitializer(CourseRepository courseRepository,
                            LessonRepository lessonRepository,
@@ -33,7 +35,8 @@ public class DataInitializer implements CommandLineRunner {
                            AccessibilitySettingsRepository settingsRepository,
                            UserAchievementRepository userAchievementRepository,
                            LessonProgressRepository lessonProgressRepository,
-                           ArtSubmissionRepository artSubmissionRepository) {
+                           ArtSubmissionRepository artSubmissionRepository,
+                           PeerPostRepository peerPostRepository) {
         this.courseRepository = courseRepository;
         this.lessonRepository = lessonRepository;
         this.sectionRepository = sectionRepository;
@@ -45,6 +48,7 @@ public class DataInitializer implements CommandLineRunner {
         this.userAchievementRepository = userAchievementRepository;
         this.lessonProgressRepository = lessonProgressRepository;
         this.artSubmissionRepository = artSubmissionRepository;
+        this.peerPostRepository = peerPostRepository;
     }
 
     @Override
@@ -56,6 +60,7 @@ public class DataInitializer implements CommandLineRunner {
             seedCoursesAndLessons();
         }
         seedArtSubmissions();
+        seedPeerPosts();
     }
 
     private void seedAchievements() {
@@ -75,7 +80,7 @@ public class DataInitializer implements CommandLineRunner {
     private void seedDefaultUser() {
         // Ensure student user exists with updated profile & verified status
         if (!userRepository.existsByEmail("alex.rivera@example.com")) {
-            User user = new User("alex.rivera@example.com", "beyondlimit2026", "Alex Rivera", "Alex Rivera", "student");
+            User user = new User("alex.rivera@example.com", PasswordUtil.hash("beyondlimit2026"), "Alex Rivera", "Alex Rivera", "student");
             user.setPhone("+91 98765 43210");
             user.setAge(16);
             user.setHighestEducation("SECONDARY_6_12");
@@ -103,7 +108,9 @@ public class DataInitializer implements CommandLineRunner {
             lessonProgressRepository.save(lp);
         } else {
             userRepository.findByEmail("alex.rivera@example.com").ifPresent(u -> {
-                u.setPassword("beyondlimit2026");
+                if (!PasswordUtil.isHashed(u.getPassword())) {
+                    u.setPassword(PasswordUtil.hash("beyondlimit2026"));
+                }
                 if (u.getPhone() == null) u.setPhone("+91 98765 43210");
                 if (u.getAge() == null) u.setAge(16);
                 if (u.getHighestEducation() == null) u.setHighestEducation("SECONDARY_6_12");
@@ -117,7 +124,7 @@ public class DataInitializer implements CommandLineRunner {
 
         // Ensure admin user exists with updated password & verified status
         if (!userRepository.existsByEmail("admin@beyondlimits.com")) {
-            User admin = new User("admin@beyondlimits.com", "beyondlimit2026", "Admin User", "Admin User", "admin");
+            User admin = new User("admin@beyondlimits.com", PasswordUtil.hash("beyondlimit2026"), "Admin User", "Admin User", "admin");
             admin.setPhone("+91 98000 11223");
             admin.setAge(35);
             admin.setHighestEducation("POSTGRADUATE_PG");
@@ -133,7 +140,9 @@ public class DataInitializer implements CommandLineRunner {
             settingsRepository.save(adminSettings);
         } else {
             userRepository.findByEmail("admin@beyondlimits.com").ifPresent(u -> {
-                u.setPassword("beyondlimit2026");
+                if (!PasswordUtil.isHashed(u.getPassword())) {
+                    u.setPassword(PasswordUtil.hash("beyondlimit2026"));
+                }
                 if (u.getPhone() == null) u.setPhone("+91 98000 11223");
                 if (u.getAge() == null) u.setAge(35);
                 if (u.getHighestEducation() == null) u.setHighestEducation("POSTGRADUATE_PG");
@@ -393,5 +402,53 @@ public class DataInitializer implements CommandLineRunner {
         jewellery.setAdminFeedback("Beautiful concept! Please upload a clearer close-up photograph of the wooden clasp mechanism and confirm cord tensile strength.");
 
         artSubmissionRepository.saveAll(List.of(pottery, candle, artwork, craft, jewellery));
+    }
+
+    private void seedPeerPosts() {
+        if (peerPostRepository.count() > 0) return;
+
+        PeerPost p1 = new PeerPost();
+        p1.setId("p-1");
+        p1.setAuthor("Ananya S.");
+        p1.setAvatar("🌻");
+        p1.setBadge("LuminaSign Peer");
+        p1.setTopic("wins");
+        p1.setText("I finally finished all 3 missions in the Pizza Division Lab without rushing! Last week I felt so stuck, so taking small breaks really helped.");
+        p1.setTimeLabel("12 mins ago");
+        p1.setHugCount(6);
+        p1.setHearCount(3);
+        p1.setCheerCount(9);
+        p1.setProudCount(11);
+        p1.setRepliesJson("[{\"id\":\"r-1\",\"author\":\"Rohan M.\",\"badge\":\"NeuroBloom Peer\",\"text\":\"That is awesome!! Small breaks are a superpower — super proud of you! 🌟\",\"time\":\"8 mins ago\"}]");
+
+        PeerPost p2 = new PeerPost();
+        p2.setId("p-2");
+        p2.setAuthor("Gentle Owl (Anonymous)");
+        p2.setAvatar("🦉");
+        p2.setBadge("Kindred Member");
+        p2.setTopic("overwhelmed");
+        p2.setText("Today felt really noisy and my brain battery hit zero halfway through studying. Anyone else have days where even starting feels heavy?");
+        p2.setTimeLabel("28 mins ago");
+        p2.setHugCount(14);
+        p2.setHearCount(12);
+        p2.setCheerCount(7);
+        p2.setProudCount(4);
+        p2.setRepliesJson("[{\"id\":\"r-2\",\"author\":\"Meera K.\",\"badge\":\"EchoVerse Peer\",\"text\":\"Yes, 100%! On those days I just do one 2-minute breathing break and count showing up as a win. Sending a big hug 🫂\",\"time\":\"19 mins ago\"}]");
+
+        PeerPost p3 = new PeerPost();
+        p3.setId("p-3");
+        p3.setAuthor("Kabir D.");
+        p3.setAvatar("🎧");
+        p3.setBadge("EchoVerse Peer");
+        p3.setTopic("stress");
+        p3.setText("Getting a little nervous before my science quiz tomorrow. Trying to remind myself that one score does not define me.");
+        p3.setTimeLabel("1 hr ago");
+        p3.setHugCount(8);
+        p3.setHearCount(5);
+        p3.setCheerCount(10);
+        p3.setProudCount(6);
+        p3.setRepliesJson("[]");
+
+        peerPostRepository.saveAll(List.of(p1, p2, p3));
     }
 }

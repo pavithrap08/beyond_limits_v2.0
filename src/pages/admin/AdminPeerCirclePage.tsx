@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Heart, Trash2, Send, ShieldCheck, MessageCircle } from 'lucide-react';
 import {
   getSharedPeerPosts,
   saveSharedPeerPosts,
   type SharedPeerPost,
 } from '../../utils/adminStore';
+import { api } from '../../services/apiClient';
 
 type TopicFilter = 'all' | 'stress' | 'overwhelmed' | 'wins' | 'daily';
 
@@ -13,6 +14,18 @@ export default function AdminPeerCirclePage() {
   const [filter, setFilter] = useState<TopicFilter>('all');
   const [replyText, setReplyText] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    api
+      .getPeerPosts()
+      .then((remote) => {
+        if (Array.isArray(remote) && remote.length > 0) {
+          setPosts(remote);
+          saveSharedPeerPosts(remote);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const updatePosts = (next: SharedPeerPost[]) => {
     setPosts(next);
     saveSharedPeerPosts(next);
@@ -20,29 +33,29 @@ export default function AdminPeerCirclePage() {
 
   const handleDeletePost = (id: string) => {
     updatePosts(posts.filter((p) => p.id !== id));
+    api.deletePeerPost(id).catch(() => {});
   };
 
   const handleAdminReply = (postId: string) => {
     const text = (replyText[postId] || '').trim();
     if (!text) return;
+    const newReply = {
+      id: `admin-rep-${Date.now()}`,
+      author: 'Beyond Limits Educator',
+      badge: '🛡️ Verified Educator',
+      text,
+      time: 'Just now',
+    };
     const next = posts.map((p) =>
       p.id === postId
         ? {
             ...p,
-            replies: [
-              ...p.replies,
-              {
-                id: `admin-rep-${Date.now()}`,
-                author: 'Beyond Limits Educator',
-                badge: '🛡️ Verified Educator',
-                text,
-                time: 'Just now',
-              },
-            ],
+            replies: [...p.replies, newReply],
           }
         : p
     );
     updatePosts(next);
+    api.replyToPeerPost(postId, newReply).catch(() => {});
     setReplyText((prev) => ({ ...prev, [postId]: '' }));
   };
 

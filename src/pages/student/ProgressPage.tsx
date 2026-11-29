@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -8,14 +8,20 @@ import {
   BarChart3,
   Award,
   ArrowRight,
+  Mail,
 } from 'lucide-react';
 import { useProgress } from '../../hooks/useProgress';
 import { useAccessibility } from '../../hooks/useAccessibility';
+import { useAuth } from '../../hooks/useAuth';
+import { api } from '../../services/apiClient';
+import EmailProgressReportModal from '../../components/EmailProgressReportModal';
 import { courses, lessons, quizzes, allAchievements } from '../../data/mockData';
 
 export default function ProgressPage() {
   const { progress } = useProgress();
   const { settings } = useAccessibility();
+  const { user } = useAuth();
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   // Compute statistics
   const totalLessons = lessons.length;
@@ -74,10 +80,28 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-text">Your Progress</h1>
-        <p className="text-text-light mt-1">Track your learning journey and growth.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-text">Your Progress</h1>
+          <p className="text-text-light mt-1">Track your learning journey and growth.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setEmailModalOpen(true)}
+          className="btn btn-primary btn-sm self-start sm:self-center inline-flex items-center gap-1.5"
+        >
+          <Mail className="w-4 h-4" />
+          <span>Email Progress Report</span>
+        </button>
       </div>
+
+      <EmailProgressReportModal
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        studentName={user?.name || 'Student'}
+        defaultEmail={user?.email || ''}
+        onSend={(toEmail, note) => api.emailMyProgressReport({ toEmail, note })}
+      />
 
       {/* Overview Stats */}
       <section aria-label="Learning overview" className="grid grid-cols-2 lg:grid-cols-4 gap-4">

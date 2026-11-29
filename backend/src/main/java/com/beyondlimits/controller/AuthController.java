@@ -57,9 +57,12 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<AuthResponse> getCurrentUser() {
-        User defaultUser = authService.getDefaultUser();
-        SettingsDto settings = settingsService.getSettings(defaultUser.getId());
-        return ResponseEntity.ok(new AuthResponse("bl_mock_token_12345", new UserDto(defaultUser), settings));
+    public ResponseEntity<AuthResponse> getCurrentUser(jakarta.servlet.http.HttpServletRequest request) {
+        Object attr = request.getAttribute("authUserId");
+        Long userId = (attr instanceof Long uid) ? uid : null;
+        User currentUser = authService.getUserByIdOrDefault(userId);
+        SettingsDto settings = settingsService.getSettings(currentUser.getId());
+        String token = authService.issueTokenForUser(currentUser);
+        return ResponseEntity.ok(new AuthResponse(token, new UserDto(currentUser), settings));
     }
 }

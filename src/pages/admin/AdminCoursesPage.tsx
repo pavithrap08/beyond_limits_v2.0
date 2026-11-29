@@ -67,6 +67,16 @@ export default function AdminCoursesPage() {
       description: description.trim(),
     });
     setCustomCourses((prev) => [created, ...prev]);
+    api
+      .adminCreateCourse({
+        id: created.id,
+        title: created.title,
+        subject: created.subject,
+        level: created.level,
+        estimatedMinutes: created.estimatedMinutes,
+        description: created.description,
+      })
+      .catch(() => {});
     setTitle('');
     setDescription('');
     setEstimatedMinutes(30);
@@ -78,6 +88,7 @@ export default function AdminCoursesPage() {
   const handleDeleteCustom = (id: string) => {
     deleteCustomCourse(id);
     setCustomCourses((prev) => prev.filter((c) => c.id !== id));
+    api.adminDeleteCourse(id).catch(() => {});
   };
 
   const allCourses = [...customCourses, ...backendCourses];
